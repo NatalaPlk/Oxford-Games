@@ -67,7 +67,7 @@
 <script src="../shared/live.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let conn = null, me = null, host = false, st = null, sent = false, note = "";
+let conn = null, me = null, host = false, st = null, sent = false, note = "", approved = false;
 
 function say(el, text){ el.textContent = text; }
 function joinGame(){
@@ -98,13 +98,14 @@ function onStatus(s){
     kicked: "Your teacher removed you from this game.",
   }[s];
   if (text) say($("status"), text);
-  if (s === "open" && !st) say($("status"), host ? "Connected. Waiting for the game to start…" : "Waiting for the teacher to open the game…");
+  if (s === "open" && !st) say($("status"), host ? "Connected. Waiting for the teacher to accept your name…" : "Waiting for the teacher to open the game…");
   if (s === "open") render();
   if (s === "full" || s === "nosetup" || s === "replaced" || s === "kicked") $("joinBtn").disabled = false;
 }
 function onMsg(m){
   if (m.sys === "hello") { host = !!m.host; if (m.pid && me) me.pid = m.pid; }
   else if (m.sys === "host") { host = !!m.on; }
+  else if (m.type === "approved") { approved = true; }
   else if (m.type === "state") { st = m; sent = false; note = ""; }
   else if (m.type === "error") {
     const why = {
@@ -123,7 +124,7 @@ function render(){
   const turn = st && st.phase === "play" && st.turnPid === me.pid;
   const status = $("status");
   if (!host && !st) say(status, "Waiting for the teacher to open the game…");
-  else if (!st) say(status, "Connected. Waiting for the game to start…");
+  else if (!st) say(status, approved ? "You're in! Waiting for the game to start…" : "Connected. Waiting for the teacher to accept your name…");
   else if (st.over) say(status, "Game over! Thanks for playing.");
   else if (!mine) say(status, "The game has started without you. You can join the next one.");
   else if (turn) say(status, "Your turn!");

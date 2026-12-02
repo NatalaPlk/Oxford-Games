@@ -21,8 +21,13 @@ const LIVEH = (() => {
     L.conn = liveConnect({ code: L.code, role: "host", key: L.key }, {
       onStatus: s => { L.status = s; if (s === "taken") { L.code = ""; L.conn = null; } paintLobby(); },
       onMsg: m => {
-        if (m.sys === "players") L.players = m.list.map(p => ({ pid: p.pid, name: p.name }));
-        else if (m.sys === "join") { if (!L.players.some(p => p.pid === m.pid)) L.players.push({ pid: m.pid, name: m.name }); if (L.started) sync(); }   // a phone that reloads gets the picture again
+        if (m.sys === "players") L.players = m.list.map(p => ({ pid: p.pid, name: p.name, ok: !!(L.players.find(q => q.pid === p.pid) || {}).ok }));
+        else if (m.sys === "join") {
+          let p = L.players.find(q => q.pid === m.pid);
+          if (!p) L.players.push(p = { pid: m.pid, name: m.name, ok: false }); else p.name = m.name;   // new names wait for the teacher's OK
+          if (p.ok) L.conn.send({ to: p.pid, type: "approved" });
+          if (L.started) sync();   // a phone that reloads gets the picture again
+        }
         else if (m.sys === "leave") L.players = L.players.filter(p => p.pid !== m.pid);
         else if (m.type === "word") return incoming(m);
         paintLobby();
@@ -42,15 +47,21 @@ const LIVEH = (() => {
     };
     $l("lbStatus").textContent = msgs[L.status] ?? "";
     box.innerHTML = "";
-    L.players.forEach((p, i) => {
-      const d = document.createElement("div"); d.className = "lb-p" + (i >= 6 ? " out" : "");
+    let k = 0;
+    L.players.forEach(p => {
+      const idx = p.ok ? k++ : -1;
+      const d = document.createElement("div"); d.className = "lb-p" + (!p.ok ? " pending" : idx >= 6 ? " out" : "");
       const t = document.createElement("span"); t.textContent = p.name;
-      const n = document.createElement("small"); n.textContent = i >= 6 ? "waiting (6 max)" : "team " + (i + 1);
-      d.append(t, n); box.appendChild(d);
+      const n = document.createElement("small"); n.textContent = !p.ok ? "needs your OK" : idx >= 6 ? "waiting (6 max)" : "team " + (idx + 1);
+      d.append(t, n);
+      if (!p.ok) { const y = document.createElement("button"); y.className = "lb-b yes"; y.textContent = "✓ Accept"; y.onclick = () => approve(p.pid); d.appendChild(y); }
+      const x = document.createElement("button"); x.className = "lb-b"; x.textContent = "✕ Remove"; x.onclick = () => remove(p.pid); d.appendChild(x);
+      box.appendChild(d);
     });
     if (!L.players.length) box.innerHTML = '<p class="lb-empty">Waiting for students…</p>';
-    $l("lbStart").disabled = !L.players.length;
-    $l("lbCount").textContent = L.players.length ? `${Math.min(6, L.players.length)} team${Math.min(6, L.players.length) > 1 ? "s" : ""} ready` : "";
+    const okN = L.players.filter(p => p.ok).length, pend = L.players.length - okN;
+    $l("lbStart").disabled = !okN;
+    $l("lbCount").textContent = (okN ? `${Math.min(6, okN)} team${Math.min(6, okN) > 1 ? "s" : ""} ready` : "") + (pend ? `${okN ? " · " : ""}${pend} waiting for your OK` : "");
     if (L.code && !$l("lbQr").dataset.made) {
       $l("lbQr").dataset.made = "1";
       const s = document.createElement("script");
@@ -59,11 +70,13 @@ const LIVEH = (() => {
       document.head.appendChild(s);
     }
   }
+  function approve(pid) { const p = L.players.find(q => q.pid === pid); if (!p) return; p.ok = true; L.conn && L.conn.send({ to: pid, type: "approved" }); paintLobby(); }
+  function remove(pid) { L.players = L.players.filter(q => q.pid !== pid); L.conn && L.conn.send({ to: pid, type: "bye", kick: true }); paintLobby(); }
   function closeLobby() { if (L.conn && !L.started) { L.conn.close(); L.conn = null; L.code = ""; L.players = []; $l("lbQr").dataset.made = ""; } show("setup"); }
 
   // the teams of a phone game: the first six students who joined
   function teams() {
-    return L.players.slice(0, 6).map((p, i) => ({ name: p.name, mon: MONSTER_ORDER[i], score: 0, pid: p.pid }));
+    return L.players.filter(p => p.ok).slice(0, 6).map((p, i) => ({ name: p.name, mon: MONSTER_ORDER[i], score: 0, pid: p.pid }));
   }
   function startFromLobby() {
     L.started = true;

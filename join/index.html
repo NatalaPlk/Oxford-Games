@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join the game</title>
+<style>
+  :root{ --navy:#0b0957; --brand:#c8323c; --cream:#f3ead9; --paper:#faf6ee; --card:#ffffff; --muted:#55537e; }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --paper:#14123a; --card:#1d1b4f; --cream:#26246a; --navy:#e8e6ff; --muted:#b9b7e6; } }
+  :root[data-theme="dark"]{ --paper:#14123a; --card:#1d1b4f; --cream:#26246a; --navy:#e8e6ff; --muted:#b9b7e6; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--navy);font-family:system-ui,Arial,sans-serif;min-height:100vh}
+  .wrap{max-width:480px;margin:0 auto;padding:18px 16px 40px}
+  h1{font-size:30px;margin:4px 0 6px;text-transform:uppercase;letter-spacing:-.01em}
+  .card{background:var(--card);border:2px solid var(--navy);border-radius:20px;box-shadow:5px 5px 0 var(--navy);padding:18px;margin:14px 0}
+  label{display:block;font-weight:700;margin:12px 0 6px}
+  input{width:100%;font:inherit;font-size:22px;padding:12px 14px;border:2px solid var(--navy);border-radius:14px;background:var(--card);color:var(--navy)}
+  .code{letter-spacing:.3em;text-align:center;font-weight:800;font-size:30px}
+  button{font:inherit;font-weight:800;font-size:18px;border:2px solid var(--navy);border-radius:14px;padding:12px 16px;background:var(--brand);color:#fff;width:100%;margin-top:14px;cursor:pointer}
+  button:disabled{opacity:.5}
+  .big{font-size:20px;line-height:1.35}
+  .letter{display:inline-block;font-size:44px;font-weight:900;color:var(--brand);line-height:1}
+  .msg{min-height:1.4em;color:var(--brand);font-weight:700;margin-top:10px}
+  .row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--navy)}
+  .row:last-child{border-bottom:0}
+  .row img{width:40px;height:40px;object-fit:contain}
+  .row .n{flex:1;font-weight:700}
+  .row b{font-size:20px}
+  .me{background:var(--cream);border-radius:12px;padding-left:8px}
+  .hidden{display:none!important}
+  .small{color:var(--muted);font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="small" style="margin:0;letter-spacing:.14em;text-transform:uppercase">Oxford Games · Hungry Hungry Caterpillar</p>
+  <h1>Join the game</h1>
+
+  <!-- step 1: code and name -->
+  <div class="card" id="joinBox">
+    <label for="code">Game code</label>
+    <input id="code" class="code" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000">
+    <label for="name">Your name or team name</label>
+    <input id="name" maxlength="20" autocomplete="off" placeholder="e.g. Team Tigers">
+    <button id="joinBtn">Join ➜</button>
+    <div class="msg" id="joinMsg"></div>
+  </div>
+
+  <!-- step 2: the game -->
+  <div id="gameBox" class="hidden">
+    <div class="card" id="mainCard"><p class="big" id="status">Connecting…</p></div>
+    <div class="card hidden" id="turnCard">
+      <p class="big" id="prompt"></p>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="letter" id="letter"></span>
+        <input id="word" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="22" placeholder="type the rest of the word">
+      </div>
+      <button id="sendBtn">Feed it! 🍃</button>
+    </div>
+    <div class="msg" id="gameMsg"></div>
+    <div class="card"><p class="small" style="margin:0 0 6px">Scores</p><div id="board"></div></div>
+  </div>
+</div>
+
+<script src="../monster-rush/monsters.js"></script>
+<script src="../shared/live-config.js"></script>
+<script src="../shared/live.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let conn = null, me = null, host = false, st = null, sent = false, note = "";
+
+function say(el, text){ el.textContent = text; }
+function joinGame(){
+  const code = $("code").value.replace(/\D/g, "").slice(0, 4);
+  const name = $("name").value.trim().slice(0, 20);
+  if (code.length !== 4) return say($("joinMsg"), "Type the 4-digit code on the big screen.");
+  if (!name) return say($("joinMsg"), "Type your name or your team name.");
+  // the same phone keeps the same identity if the page is reloaded
+  let pid = null; try { pid = sessionStorage.getItem("ogpid-" + code); } catch (e) {}
+  if (!pid) { pid = Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem("ogpid-" + code, pid); } catch (e) {} }
+  history.replaceState(null, "", "?code=" + code);
+  if (conn) conn.close();
+  me = { pid, name };
+  try { sessionStorage.setItem("ogname-" + code, name); } catch (e) {}
+  $("joinBtn").disabled = true;
+  say($("joinMsg"), "");
+  conn = liveConnect({ code, role: "player", pid, name }, { onStatus, onMsg });
+  $("joinBox").classList.add("hidden");
+  $("gameBox").classList.remove("hidden");
+  say($("status"), "Connecting…");
+}
+function onStatus(s){
+  const text = {
+    nosetup: "Phone mode is not ready yet. Ask your teacher.",
+    offline: "Connection lost. Trying again…",
+    full: "The game is full (6 teams). Ask your teacher.",
+    replaced: "This game was opened in another window.",
+    kicked: "Your teacher removed you from this game.",
+  }[s];
+  if (text) say($("status"), text);
+  if (s === "open" && !st) say($("status"), host ? "Connected. Waiting for the game to start…" : "Waiting for the teacher to open the game…");
+  if (s === "open") render();
+  if (s === "full" || s === "nosetup" || s === "replaced" || s === "kicked") $("joinBtn").disabled = false;
+}
+function onMsg(m){
+  if (m.sys === "hello") { host = !!m.host; if (m.pid && me) me.pid = m.pid; }
+  else if (m.sys === "host") { host = !!m.on; }
+  else if (m.type === "state") { st = m; sent = false; note = ""; }
+  else if (m.type === "error") {
+    const why = {
+      notstarted: "The game hasn't started yet.",
+      busy: "Wait a moment…",
+      notyourturn: "Wait for your turn.",
+      letter: st ? "Your word must start with " + st.letter.toUpperCase() + "." : "Your word must start with the letter shown.",
+    }[m.why] || "";
+    note = why; sent = false;   // stays on screen until the next update from the big screen
+  }
+  render();
+}
+function render(){
+  const teams = st ? st.teams : [];
+  const mine = st && teams.find(t => t.pid === me.pid);
+  const turn = st && st.phase === "play" && st.turnPid === me.pid;
+  const status = $("status");
+  if (!host && !st) say(status, "Waiting for the teacher to open the game…");
+  else if (!st) say(status, "Connected. Waiting for the game to start…");
+  else if (st.over) say(status, "Game over! Thanks for playing.");
+  else if (!mine) say(status, "The game has started without you. You can join the next one.");
+  else if (turn) say(status, "Your turn!");
+  else if (st.phase === "judge") say(status, "The teacher is checking the word…");
+  else { const cur = teams.find(t => t.pid === st.turnPid); say(status, "Now: " + (cur ? cur.name : "…") + "."); }
+
+  const myTurn = turn && !sent;
+  $("turnCard").classList.toggle("hidden", !myTurn);
+  if (myTurn) {
+    say($("prompt"), "Type a word that starts with:");
+    say($("letter"), st.letter.toUpperCase());
+    $("sendBtn").disabled = false;
+    if (document.activeElement !== $("word")) $("word").focus();
+  }
+
+  const board = $("board"); board.innerHTML = "";
+  teams.forEach(t => {
+    const row = document.createElement("div");
+    row.className = "row" + (me && t.pid === me.pid ? " me" : "");
+    const img = document.createElement("img"); img.alt = "";
+    if (typeof MONSTERS !== "undefined" && MONSTERS[t.mon]) img.src = MONSTER_DIR + MONSTERS[t.mon].img + ".png";
+    const n = document.createElement("span"); n.className = "n"; n.textContent = t.name + (st.turnPid === t.pid && !st.over ? "  ◀" : "");
+    const b = document.createElement("b"); b.textContent = t.score;
+    row.append(img, n, b); board.appendChild(row);
+  });
+  if (note) say($("gameMsg"), note);
+  else if (st) say($("gameMsg"), turn ? "" : (st.msg || ""));
+}
+function sendWord(){
+  if (!st || st.turnPid !== me.pid || sent) return;
+  const rest = $("word").value.toLowerCase().replace(/[^a-z]/g, "");
+  const w = st.letter + rest;
+  if (w.length < 2) { note = "Type the rest of the word."; return render(); }
+  sent = true; note = "Sent: " + w.toUpperCase() + " …"; $("sendBtn").disabled = true;
+  conn.send({ type: "word", word: w });
+  render();
+  $("word").value = "";
+}
+
+$("joinBtn").onclick = joinGame;
+$("code").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); });
+$("name").addEventListener("keydown", e => { if (e.key === "Enter") joinGame(); });
+$("word").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); sendWord(); } });
+$("word").addEventListener("input", e => { e.target.value = e.target.value.replace(/[^a-zA-Z]/g, ""); });
+$("sendBtn").onclick = sendWord;
+
+// opened from the QR / link: the code is already in the address
+const qc = new URLSearchParams(location.search).get("code");
+if (qc) $("code").value = qc.replace(/\D/g, "").slice(0, 4);
+try { const saved = sessionStorage.getItem("ogname-" + $("code").value); if (saved) $("name").value = saved; } catch (e) {}
+if ($("code").value.length === 4 && $("name").value) joinGame();
+</script>
+</body>
+</html>

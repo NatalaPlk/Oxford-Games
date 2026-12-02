@@ -282,6 +282,18 @@
   .isay.on{transform:translate(-50%,-100%) scale(1)}
   .isay.big{font-size:4.2cqw;padding:1.1cqw 2.8cqw;border-radius:3cqw}
   .intro-skip{position:absolute;top:14px;right:14px;z-index:9;font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.1em;background:#fff;color:var(--navy);border:2px solid var(--navy);border-radius:12px;padding:8px 14px;box-shadow:3px 3px 0 var(--navy);cursor:pointer}
+  /* ---------- phone mode (lobby) ---------- */
+  .lobby{text-align:center}
+  .lb-how{font-size:17px;margin:0 0 6px}
+  .lb-how a{font-weight:700;word-break:break-all}
+  .lb-code{font-family:var(--mono);font-weight:700;font-size:clamp(56px,12vw,110px);letter-spacing:.18em;color:var(--brand);margin:6px 0}
+  .lb-qr{display:inline-block;min-height:20px;background:#fff;padding:8px;border:2px solid var(--navy);border-radius:12px;margin:4px 0 14px}
+  .lb-list{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0}
+  .lb-p{background:var(--cream);border:2px solid var(--navy);border-radius:14px;padding:8px 14px;font-weight:700;font-size:18px}
+  .lb-p small{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .lb-p.out{opacity:.5}
+  .lb-empty,.lb-count{color:var(--muted);font-size:16px}
+  .lb-status{color:var(--brand);font-weight:700;min-height:1.4em}
 </style>
 </head>
 <body>
@@ -337,6 +349,22 @@
 
   <div class="start-row">
     <button class="btn btn-red btn-big" id="startBtn">Feed the caterpillar! 🍃</button>
+    <button class="btn btn-plain" id="phonesBtn">📱 Play on phones</button>
+  </div>
+</section>
+
+<!-- ================= LOBBY (phones) ================= -->
+<section id="lobby" class="wrap hidden">
+  <div class="start-row" style="justify-content:flex-start;margin:0 0 14px"><button class="btn btn-plain" id="lbBack">← Back</button></div>
+  <div class="panel lobby">
+    <p class="eyebrow">Play on phones</p>
+    <p class="lb-how">Students open <a id="lbUrl" target="_blank" rel="noopener"></a> on their phones, or scan the QR, and type the code:</p>
+    <div class="lb-code" id="lbCode">----</div>
+    <div class="lb-qr" id="lbQr"></div>
+    <div class="lb-list" id="lbPlayers"></div>
+    <p class="lb-count" id="lbCount"></p>
+    <p class="lb-status" id="lbStatus"></p>
+    <div class="start-row"><button class="btn btn-red btn-big" id="lbStart" disabled>Start the game ➜</button></div>
   </div>
 </section>
 
@@ -548,7 +576,7 @@ let G = null, undoStack = [], busy = false, timers = [];
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
 const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
 const team = () => G.teams[G.turn];
-function show(id){ ["setup", "game", "end"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("yuck").classList.add("hidden"); window.scrollTo(0, 0); }
+function show(id){ ["setup", "game", "end", "lobby"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("yuck").classList.add("hidden"); window.scrollTo(0, 0); }
 function snapshot(){ undoStack.push(JSON.stringify(G)); if (undoStack.length > 200) undoStack.shift(); }
 
 /* ---------- intro (about 10 s): APPLE grows on a little plant, the caterpillar eats it letter by letter, "Yum yum!", cocoon, puff, butterfly: "Let's play!" (speech bubbles only, no voice) ---------- */
@@ -639,8 +667,8 @@ function playIntro(done){
 
 function startGame(){
   store.cfg = cfg; saveStore();
-  const teams = [];
-  for (let i = 0; i < cfg.teamCount; i++) teams.push({ name: (cfg.names[i] || "").trim() || MONSTERS[cfg.mons[i]].name, mon: cfg.mons[i], score: 0 });
+  let teams = LIVEH.started ? LIVEH.teams() : [];   // phone game: one team per phone
+  if (!teams.length) for (let i = 0; i < cfg.teamCount; i++) teams.push({ name: (cfg.names[i] || "").trim() || MONSTERS[cfg.mons[i]].name, mon: cfg.mons[i], score: 0 });
   const start = pick(START_LETTERS);
   G = { teams, turn: 0, segs: [{ ch: start, team: -1, w: -1 }], words: [], letter: start, phase: "play", bad: null, judging: null };
   undoStack = []; busy = false; clearTimers();
@@ -673,8 +701,9 @@ function render(freshFrom = Infinity, mood = ""){
   $("playBox").classList.toggle("hidden", judging); $("judgeBox").classList.toggle("hidden", !judging);
   if (judging) $("judgeWord").textContent = G.judging;
   else { $("word").value = ""; $("word").focus({ preventScroll: true }); }
+  LIVEH.sync();
 }
-function setMsg(text, kind = ""){ const m = $("msg"); m.className = "msg " + kind; m.textContent = text; }
+function setMsg(text, kind = ""){ const m = $("msg"); m.className = "msg " + kind; m.textContent = text; LIVEH.sync(); }
 
 // the word flies to the caterpillar's mouth as a leaf, then it chomps
 function flyToMouth(word, bad, done){
@@ -746,7 +775,7 @@ function newLetter(){
 function gameOver(w, why){
   snapshot(); busy = true; setMsg("");
   // a bad word costs double its length
-  G.phase = "over"; G.bad = { w, why, team: G.turn, pen: w.length * 2 };
+  G.phase = "over"; G.bad = { w, why, team: G.turn, pen: w.length * 2 }; LIVEH.sync();
   G.teams[G.turn].score -= G.bad.pen;
   $("playBox").classList.remove("hidden"); $("judgeBox").classList.add("hidden");
   flyToMouth(w, true, () => {
@@ -772,7 +801,7 @@ function finish(){
   clearTimers(); busy = false;
   const len = G.segs.length, bad = G.bad, prev = store.best || 0;
   if (len > prev) { store.best = len; saveStore(); }
-  G.phase = "over";
+  G.phase = "over"; LIVEH.sync();
   $("endTitle").textContent = bad ? "Game over!" : "So full!";
   $("endSub").innerHTML = `The caterpillar ate <b>${G.words.length}</b> word${G.words.length === 1 ? "" : "s"} and grew to <b>${len}</b> letters.` + (len > prev && G.words.length ? " 🏅 New record!" : prev ? ` Record: ${prev}.` : "");
   const eb = $("endBad");
@@ -845,7 +874,10 @@ $("yuckKeep").onclick = keepPlaying;
 $("yuckNext").onclick = finish;
 $("endBtn").onclick = () => { if (!busy && confirm("Finish the game now?")) finish(); };
 $("againBtn").onclick = startGame;
-$("setupBtn").onclick = () => { renderSetup(); show("setup"); };
+$("setupBtn").onclick = () => { LIVEH.stop(); renderSetup(); show("setup"); };
+$("phonesBtn").onclick = () => LIVEH.openLobby();
+$("lbBack").onclick = () => LIVEH.closeLobby();
+$("lbStart").onclick = () => LIVEH.startFromLobby();
 document.addEventListener("keydown", e => {
   if (!$("yuck").classList.contains("hidden") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); finish(); }
 });
@@ -853,6 +885,9 @@ document.addEventListener("keydown", e => {
 buildKeyboard();
 renderSetup();
 </script>
+<script src="../shared/live-config.js"></script>
+<script src="../shared/live.js"></script>
+<script src="live-host.js"></script>
 <script src="../shared/howto.js"></script>
 <script>setHowTo({
   // instrucciones en castellano para las familias (botón ES)

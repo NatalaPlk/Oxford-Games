@@ -304,6 +304,9 @@ function saveSetup(){ try { localStorage.setItem("situationship-setup", JSON.str
 /* ---------- setup screen ---------- */
 const SCENE_ES = {"cafe":"En la cafetería","restaurant":"En el restaurante","doctor":"En el médico","airport":"En el aeropuerto","hotel":"En el hotel","directions":"Preguntar el camino","shop":"De compras","train":"En la estación de tren"};
 $("marq").innerHTML = (SCENES.map(s => `<i>${s.icon} ${s.name} <b>→</b> ${SCENE_ES[s.id]}</i><i>·</i>`).join("")).repeat(4);
+// constant slow speed (px per second), whatever the number of scenes: half of the strip is one full loop
+const marqSpeed = () => { $("marq").style.animationDuration = Math.round($("marq").scrollWidth / 2 / 60) + "s"; };
+marqSpeed(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(marqSpeed);
 function starsHtml(n){ return "★★★".split("").map((c, i) => i < n ? `<b>${c}</b>` : c).join(""); }
 const bestKey = id => id + LV() + (S.role === "staff" ? "-staff" : "");   // stars are kept per role
 function drawSetup(){

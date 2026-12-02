@@ -28,6 +28,8 @@
   .row b{font-size:20px}
   .me{background:var(--cream);border-radius:12px;padding-left:8px}
   .hidden{display:none!important}
+  .clock{margin:10px 0 0;font-size:30px;font-weight:900;color:var(--navy)}
+  .clock.low{color:var(--brand)}
   .small{color:var(--muted);font-size:15px}
 </style>
 </head>
@@ -48,7 +50,7 @@
 
   <!-- step 2: the game -->
   <div id="gameBox" class="hidden">
-    <div class="card" id="mainCard"><p class="big" id="status">Connecting…</p></div>
+    <div class="card" id="mainCard"><p class="big" id="status">Connecting…</p><p class="clock hidden" id="clock"></p></div>
     <div class="card hidden" id="turnCard">
       <p class="big" id="prompt"></p>
       <div style="display:flex;align-items:center;gap:10px">
@@ -106,7 +108,7 @@ function onMsg(m){
   if (m.sys === "hello") { host = !!m.host; if (m.pid && me) me.pid = m.pid; }
   else if (m.sys === "host") { host = !!m.on; }
   else if (m.type === "approved") { approved = true; }
-  else if (m.type === "state") { st = m; sent = false; note = ""; }
+  else if (m.type === "state") { st = m; st.rcv = Date.now(); sent = false; note = ""; }
   else if (m.type === "error") {
     const why = {
       notstarted: "The game hasn't started yet.",
@@ -150,9 +152,19 @@ function render(){
     const b = document.createElement("b"); b.textContent = t.score;
     row.append(img, n, b); board.appendChild(row);
   });
+  paintClock();
   if (note) say($("gameMsg"), note);
   else if (st) say($("gameMsg"), turn ? "" : (st.msg || ""));
 }
+// time per answer: the big screen sends the seconds left, the phone counts down by itself
+function paintClock(){
+  const el = $("clock");
+  if (!st || !st.secs || st.phase !== "play" || st.over) return el.classList.add("hidden");
+  const left = st.run ? Math.max(0, st.secs - (Date.now() - st.rcv) / 1000) : st.secs;
+  el.textContent = "⏱ " + Math.ceil(left) + " s";
+  el.classList.toggle("low", left <= 5); el.classList.remove("hidden");
+}
+setInterval(paintClock, 250);
 function sendWord(){
   if (!st || st.turnPid !== me.pid || sent) return;
   const rest = $("word").value.toLowerCase().replace(/[^a-z]/g, "");

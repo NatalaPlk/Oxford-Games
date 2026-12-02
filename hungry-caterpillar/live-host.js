@@ -92,6 +92,7 @@ const LIVEH = (() => {
       msg: ($("msg") && $("msg").textContent) || "", words: G.words.length, len: G.segs.length,
       teams: G.teams.map(t => ({ pid: t.pid, name: t.name, mon: t.mon, score: t.score })),
       over: G.phase === "over",
+      secs: secsLeft(), run: G.phase === "play" && !busy,   // time per answer: the phones count down on their own
     });
   }
   // a phone sent its word: only the team whose turn it is, only in the play phase

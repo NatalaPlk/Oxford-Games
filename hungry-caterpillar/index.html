@@ -292,6 +292,12 @@
   .lb-p{background:var(--cream);border:2px solid var(--navy);border-radius:14px;padding:8px 14px;font-weight:700;font-size:18px}
   .lb-p small{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
   .lb-p.out{opacity:.5}
+  .timer{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+  .timer b{font-family:var(--display);font-weight:900;font-size:26px;min-width:68px;text-align:center;border:2px solid var(--navy);border-radius:12px;padding:2px 10px;background:var(--card)}
+  .timer .bar{flex:1;height:14px;border:2px solid var(--navy);border-radius:99px;background:var(--card);overflow:hidden}
+  .timer .bar i{display:block;height:100%;width:100%;background:#2e9e5b;transition:width .2s linear,background .3s}
+  .timer.low b{background:var(--brand);color:#fff}
+  .timer.low .bar i{background:var(--brand)}
   .lb-p.pending{border-style:dashed;background:var(--paper)}
   .lb-p .lb-b{margin:6px 6px 0 0;padding:4px 12px;font-size:15px;font-weight:800;border:2px solid var(--navy);border-radius:10px;background:var(--card);color:var(--navy);cursor:pointer}
   .lb-p .lb-b.yes{background:#2e9e5b;color:#fff}
@@ -343,7 +349,13 @@
   </div>
 
   <div class="panel">
-    <p class="eyebrow">02 · How it works</p>
+    <p class="eyebrow">02 · Time per answer</p>
+    <div class="choices" id="timeChoices"></div>
+    <div class="hint">Each team gets this long to feed its word. When the time is up, the turn goes to the next team (no points lost).</div>
+  </div>
+
+  <div class="panel">
+    <p class="eyebrow">03 · How it works</p>
     <div class="hint" style="margin-top:0;font-size:16px">
       The caterpillar starts very small, with one letter. The first team says a word that starts with that letter (<b>W</b> → <b>wolf</b>). The caterpillar eats it and grows. The next team needs a word that starts with the <b>last letter</b> (<b>F</b> → <b>family</b>), and so on.<br>
       <b>Points = letters in the word</b> (wolf = 4 points). The game ends when a team gives a word that is wrong or was already used: the caterpillar gets sick and… 💩
@@ -387,6 +399,7 @@
 
   <div class="feed">
     <div id="playBox">
+      <div class="timer hidden" id="timer"><b id="timerNum">30</b><span class="bar"><i id="timerBar"></i></span></div>
       <p class="turnline" id="turnline"></p>
       <div class="wordrow" id="wordrow">
         <span class="first" id="first"></span>
@@ -458,7 +471,9 @@ const $ = id => document.getElementById(id);
 function loadStore(){ try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch(e){ return {}; } }
 function saveStore(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch(e){} }
 const store = loadStore();
-const cfg = Object.assign({ teamCount: 2, names: ["","","",""], mons: ["gobo","blinky","plum","tango"] }, store.cfg || {});
+const cfg = Object.assign({ teamCount: 2, names: ["","","",""], mons: ["gobo","blinky","plum","tango"], time: 30 }, store.cfg || {});
+const TIME_CHOICES = [0, 10, 15, 20, 30, 45, 60, 90];   // seconds per answer, 0 = no limit
+if (!TIME_CHOICES.includes(cfg.time)) cfg.time = 30;
 cfg.mons = (cfg.mons || []).filter((t, i, a) => MONSTERS[t] && a.indexOf(t) === i);
 for (const t of MONSTER_ORDER) if (cfg.mons.length < 4 && !cfg.mons.includes(t)) cfg.mons.push(t);
 
@@ -530,6 +545,13 @@ function renderSetup(){
     el.onclick = () => { cfg.teamCount = n; renderSetup(); };
     tc.appendChild(el);
   });
+  const tm = $("timeChoices"); tm.innerHTML = "";
+  TIME_CHOICES.forEach(s => {
+    const el = document.createElement("button");
+    el.className = "chip" + (cfg.time === s ? " on" : ""); el.textContent = s ? s + " s" : "No limit";
+    el.onclick = () => { cfg.time = s; store.cfg = cfg; saveStore(); renderSetup(); };
+    tm.appendChild(el);
+  });
   const tn = $("teamNames"); tn.innerHTML = "";
   for (let i = 0; i < cfg.teamCount; i++) {
     const type = cfg.mons[i], d = document.createElement("div");
@@ -581,6 +603,33 @@ const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
 const team = () => G.teams[G.turn];
 function show(id){ ["setup", "game", "end", "lobby"].forEach(s => $(s).classList.toggle("hidden", s !== id)); $("yuck").classList.add("hidden"); window.scrollTo(0, 0); }
 function snapshot(){ undoStack.push(JSON.stringify(G)); if (undoStack.length > 200) undoStack.shift(); }
+
+/* ---------- time per answer: counts down only while a team is typing (not while the leaf flies or the teacher judges) ---------- */
+const T = { left: Infinity, at: Date.now() };
+const secsLeft = () => cfg.time > 0 ? Math.max(0, Math.ceil(T.left / 1000)) : 0;
+function paintTimer(){
+  const box = $("timer"); box.classList.toggle("hidden", cfg.time <= 0);
+  if (cfg.time <= 0) return;
+  $("timerNum").textContent = secsLeft() + " s";
+  $("timerBar").style.width = Math.max(0, Math.min(100, T.left / (cfg.time * 1000) * 100)) + "%";
+  box.classList.toggle("low", T.left <= 5000);
+}
+function resetTimer(){ T.left = cfg.time > 0 ? cfg.time * 1000 : Infinity; T.at = Date.now(); paintTimer(); }
+function tickTimer(){
+  const now = Date.now(), dt = Math.min(1000, now - T.at); T.at = now;   // a hidden tab can't make the team lose a whole turn at once
+  if (!G || cfg.time <= 0 || G.phase !== "play" || busy || $("game").classList.contains("hidden")) return;
+  T.left -= dt; paintTimer();
+  if (T.left <= 0) timeUp();
+}
+// time is up: the turn goes to the next team, no points lost
+function timeUp(){
+  if (!G || G.phase !== "play" || busy) return;
+  snapshot();
+  const t = team(); G.turn = (G.turn + 1) % G.teams.length;
+  resetTimer(); render(); sNo();
+  setMsg(G.teams.length > 1 ? `⏰ Time's up for ${t.name}! Now it's ${team().name}'s turn: a word with ${G.letter.toUpperCase()}` : `⏰ Time's up! Try again: a word with ${G.letter.toUpperCase()}`, "bad");
+}
+setInterval(tickTimer, 200);
 
 /* ---------- intro (about 10 s): APPLE grows on a little plant, the caterpillar eats it letter by letter, "Yum yum!", cocoon, puff, butterfly: "Let's play!" (speech bubbles only, no voice) ---------- */
 function playIntro(done){
@@ -675,7 +724,7 @@ function startGame(){
   const start = pick(START_LETTERS);
   G = { teams, turn: 0, segs: [{ ch: start, team: -1, w: -1 }], words: [], letter: start, phase: "play", bad: null, judging: null };
   undoStack = []; busy = false; clearTimers();
-  show("game"); showKeyboard(); render();
+  show("game"); showKeyboard(); resetTimer(); render();
 }
 function render(freshFrom = Infinity, mood = ""){
   const sb = $("scorebar");
@@ -761,7 +810,7 @@ function accept(w){
     G.letter = w[w.length - 1];
     G.turn = (G.turn + 1) % G.teams.length;
     G.phase = "play"; G.judging = null;
-    render(from, "hop"); sGrow(w.length - 1);
+    resetTimer(); render(from, "hop"); sGrow(w.length - 1);
     setMsg(`Yum! ${w.toUpperCase()} = +${w.length} points for ${t.name}` + (TRICKY.includes(G.letter) ? `  ·  ${G.letter.toUpperCase()} is a hard letter: the teacher can press 🎲 New letter` : ""), "ok");
     busy = false;
   });
@@ -771,7 +820,7 @@ function newLetter(){
   snapshot();
   let ch; do { ch = pick(START_LETTERS); } while (ch === G.letter);
   G.segs.push({ ch, team: -1, w: -1 }); G.letter = ch;
-  render(G.segs.length - 1); sDice();
+  resetTimer(); render(G.segs.length - 1); sDice();
   setMsg("🎲 New letter: " + ch.toUpperCase(), "ok");
 }
 // a wrong word: the caterpillar eats it, gets sick and…
@@ -840,7 +889,7 @@ function keepPlaying(){
   const bad = G.bad, t = G.teams[bad.team];
   G.bad = null; G.phase = "play"; G.judging = null;
   G.turn = (bad.team + 1) % G.teams.length;
-  show("game"); render();
+  show("game"); resetTimer(); render();
   setMsg(`−${bad.pen} points${G.teams.length > 1 ? " for " + t.name + ". Now it's " + team().name + "'s turn" : ""}. Keep going: a word with ${G.letter.toUpperCase()}`, "bad");
 }
 function undo(){
@@ -849,7 +898,7 @@ function undo(){
   document.querySelectorAll(".leaf,.crumb").forEach(e => e.remove());
   G = JSON.parse(undoStack.pop());
   if (G.phase === "judge") { G.phase = "play"; G.judging = null; }
-  show("game"); render(); setMsg("↩ Undone");
+  show("game"); resetTimer(); render(); setMsg("↩ Undone");
 }
 function confetti(n = 30){
   const items = ["🍃","⭐","🍎","🍓","✨","🐛"];

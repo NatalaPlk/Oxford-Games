@@ -283,6 +283,21 @@
   @keyframes nmpop{from{transform:scale(.3) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
   .arrive-skip{position:absolute;top:14px;right:14px;z-index:9;font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.1em;background:#fff;color:var(--navy);border:2px solid var(--navy);border-radius:12px;padding:8px 14px;box-shadow:3px 3px 0 var(--navy);cursor:pointer}
   .paper{position:fixed;top:-30px;width:10px;height:16px;z-index:61;pointer-events:none;animation:fall linear forwards}
+  /* ---------- phone mode (lobby) ---------- */
+  .lobby{text-align:center}
+  .lb-how{font-size:17px;margin:0 0 6px}
+  .lb-how a{font-weight:700;word-break:break-all}
+  .lb-code{font-family:var(--mono);font-weight:700;font-size:clamp(56px,12vw,110px);letter-spacing:.18em;color:var(--brand);margin:6px 0}
+  .lb-qr{display:inline-block;min-height:20px;background:#fff;padding:8px;border:2px solid var(--navy);border-radius:12px;margin:4px 0 14px}
+  .lb-list{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0}
+  .lb-p{background:var(--cream);border:2px solid var(--navy);border-radius:14px;padding:8px 14px;font-weight:700;font-size:18px}
+  .lb-p small{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .lb-p.out{opacity:.5}
+  .lb-p.pending{border-style:dashed;background:var(--paper)}
+  .lb-p .lb-b{margin:6px 6px 0 0;padding:4px 12px;font-size:15px;font-weight:800;border:2px solid var(--navy);border-radius:10px;background:var(--card);color:var(--navy);cursor:pointer}
+  .lb-p .lb-b.yes{background:#2e9e5b;color:#fff}
+  .lb-empty,.lb-count{color:var(--muted);font-size:16px}
+  .lb-status{color:var(--brand);font-weight:700;min-height:1.4em}
 </style>
 </head>
 <body>
@@ -341,6 +356,22 @@
 
   <div class="start-row">
     <button class="btn btn-red btn-big" id="startBtn">All aboard! 🚂</button>
+    <button class="btn btn-plain" id="phonesBtn">📱 Play on phones</button>
+  </div>
+</section>
+
+<!-- ================= LOBBY (phones) ================= -->
+<section id="lobby" class="wrap hidden">
+  <div class="start-row" style="justify-content:flex-start;margin:0 0 14px"><button class="btn btn-plain" id="lbBack">← Back</button></div>
+  <div class="panel lobby">
+    <p class="eyebrow">Play on phones</p>
+    <p class="lb-how">Students open <a id="lbUrl" target="_blank" rel="noopener"></a> on their phones, or scan the QR, and type the code:</p>
+    <div class="lb-code" id="lbCode">----</div>
+    <div class="lb-qr" id="lbQr"></div>
+    <div class="lb-list" id="lbPlayers"></div>
+    <p class="lb-count" id="lbCount"></p>
+    <p class="lb-status" id="lbStatus"></p>
+    <div class="start-row"><button class="btn btn-red btn-big" id="lbStart" disabled>Start the game ➜</button></div>
   </div>
 </section>
 
@@ -686,15 +717,16 @@ function startGame(){
   cfg.goal = Math.max(10, Math.min(999, Math.round(+$("goalPts").value) || 70)); cfg.secs = +$("turnSecs").value;
   store.cfg = cfg; saveStore();
   const sets = shuffle(LETTER_SETS[cfg.letters].slice());
+  const live = LIVEH.started ? LIVEH.teams() : [];   // phone game: one team per phone
   G = {
-    teams: Array.from({ length: cfg.teamCount }, (_, i) => ({ name: (cfg.names[i] || "").trim() || MONSTERS[cfg.mons[i]].name, mon: cfg.mons[i], score: 0 })),
+    teams: live.length ? live : Array.from({ length: cfg.teamCount }, (_, i) => ({ name: (cfg.names[i] || "").trim() || MONSTERS[cfg.mons[i]].name, mon: cfg.mons[i], score: 0 })),
     sets, si: 0, round: 1, turn: 0, phase: "ready", set: null, tiles: [], pick: [], found: [], log: []
   };
   undoStack = [];
-  $("gameTag").textContent = `${cfg.letters} letters · ${cfg.secs} s per turn · ${cfg.goal} points to win`;
+  $("gameTag").textContent = (live.length ? "📱 " : "") + `${cfg.letters} letters · ${cfg.secs} s per turn · ${cfg.goal} points to win`;
   show("game"); buildTrack(); render();
 }
-function show(id){ ["setup","game","end"].forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0, 0); }
+function show(id){ ["setup","game","end","lobby"].forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0, 0); }
 
 function goal(){ return cfg.goal; }
 const reached = () => G.teams.some(t => t.score >= cfg.goal);
@@ -752,6 +784,7 @@ function render(){
   if (G.phase === "play") { renderLetters(); renderWord(); renderCargo(); }
   $("turnCount").textContent = G.found.length;
   updateTrack();
+  LIVEH.sync();
 }
 function renderLetters(){
   const box = $("letters"); box.innerHTML = "";
@@ -771,6 +804,7 @@ function renderCargo(){
 function setMsg(text, kind = "", accept = null){
   const m = $("msg"); m.className = "msg " + kind; m.textContent = text;
   if (accept) { const b = document.createElement("button"); b.textContent = "✔ Accept it"; b.title = "The teacher says it's a real word"; b.onclick = accept; m.appendChild(b); }
+  LIVEH.sync();
 }
 
 function snapshot(){ undoStack.push(JSON.stringify(G)); if (undoStack.length > 120) undoStack.shift(); }
@@ -941,12 +975,12 @@ function giveTime(sec){
   endsAt += sec * 1000;
   const box = $("timer"); box.classList.remove("boost"); void box.offsetWidth; box.classList.add("boost");
   setTimeout(() => box.classList.remove("boost"), 900);
-  sGo();
+  sGo(); LIVEH.sync();
 }
 function stopTimer(){ if (timerId) clearInterval(timerId); timerId = null; }
 
 function finish(){
-  stopTimer(); G.phase = "over";
+  stopTimer(); G.phase = "over"; LIVEH.sync();
   const ranked = G.teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.score - a.score);
   const top = ranked[0].score, winners = ranked.filter(t => t.score === top);
   $("endTitle").textContent = G.teams.length === 1 ? `${ranked[0].name}: ${top} points!` : winners.length > 1 ? "It's a tie!" : `${winners[0].name} wins!`;
@@ -989,7 +1023,10 @@ $("nextTurnBtn").onclick = nextTurn;
 $("undoBtn").onclick = undo;
 $("endBtn").onclick = () => { if (confirm("Finish the game now?")) finish(); };
 $("againBtn").onclick = startGame;
-$("setupBtn").onclick = () => { renderSetup(); show("setup"); };
+$("setupBtn").onclick = () => { LIVEH.stop(); renderSetup(); show("setup"); };
+$("phonesBtn").onclick = () => LIVEH.openLobby();
+$("lbBack").onclick = () => LIVEH.closeLobby();
+$("lbStart").onclick = () => LIVEH.startFromLobby();
 document.addEventListener("keydown", e => {
   if (!G || $("game").classList.contains("hidden") || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
@@ -1029,6 +1066,9 @@ const queueFit = () => { if (fitQueued) return; fitQueued = true; setTimeout(() 
 addEventListener("resize", queueFit);
 new MutationObserver(queueFit).observe(document.getElementById("game"), { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
 </script>
+<script src="../shared/live-config.js"></script>
+<script src="../shared/live.js"></script>
+<script src="live-host.js"></script>
 <script src="../shared/howto.js"></script>
 <script>setHowTo({
   // instrucciones en castellano para las familias (botón ES)

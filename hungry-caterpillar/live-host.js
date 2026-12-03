@@ -25,7 +25,7 @@ const LIVEH = (() => {
         else if (m.sys === "join") {
           let p = L.players.find(q => q.pid === m.pid);
           if (!p) L.players.push(p = { pid: m.pid, name: m.name, ok: false }); else p.name = m.name;   // new names wait for the teacher's OK
-          if (p.ok) L.conn.send({ to: p.pid, type: "approved" });
+          if (p.ok) L.conn.send({ to: p.pid, type: "approved", game: "hungry-caterpillar" });
           if (L.started) sync();   // a phone that reloads gets the picture again
         }
         else if (m.sys === "leave") L.players = L.players.filter(p => p.pid !== m.pid);
@@ -70,7 +70,7 @@ const LIVEH = (() => {
       document.head.appendChild(s);
     }
   }
-  function approve(pid) { const p = L.players.find(q => q.pid === pid); if (!p) return; p.ok = true; L.conn && L.conn.send({ to: pid, type: "approved" }); paintLobby(); }
+  function approve(pid) { const p = L.players.find(q => q.pid === pid); if (!p) return; p.ok = true; L.conn && L.conn.send({ to: pid, type: "approved", game: "hungry-caterpillar" }); paintLobby(); }
   function remove(pid) { L.players = L.players.filter(q => q.pid !== pid); L.conn && L.conn.send({ to: pid, type: "bye", kick: true }); paintLobby(); }
   function closeLobby() { if (L.conn && !L.started) { L.conn.close(); L.conn = null; L.code = ""; L.players = []; $l("lbQr").dataset.made = ""; } show("setup"); }
 

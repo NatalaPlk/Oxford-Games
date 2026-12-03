@@ -31,11 +31,21 @@
   .clock{margin:10px 0 0;font-size:30px;font-weight:900;color:var(--navy)}
   .clock.low{color:var(--brand)}
   .small{color:var(--muted);font-size:15px}
+  /* Word Express: letter tiles */
+  .tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+  .tile{width:48px;height:48px;margin:0;padding:0;border-radius:12px;background:#ffd257;color:#0b0957;border:3px solid #0b0957;box-shadow:3px 3px 0 #0b0957;font-size:26px;font-weight:900;text-transform:uppercase}
+  .tile.used{opacity:.25;box-shadow:none;transform:translate(3px,3px)}
+  .wbox{min-height:58px;border:2px dashed var(--navy);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--navy)}
+  .tools{display:flex;gap:8px}
+  .tools button{background:var(--card);color:var(--navy);width:auto;flex:1;padding:10px 0}
+  .tools button.add{background:#2e9e5b;color:#fff;flex:2}
+  .found{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .found b{background:var(--cream);border:2px solid var(--navy);border-radius:10px;padding:2px 8px;text-transform:uppercase;font-size:15px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <p class="small" style="margin:0;letter-spacing:.14em;text-transform:uppercase">Oxford Games · Hungry Hungry Caterpillar</p>
+  <p class="small" id="gameName" style="margin:0;letter-spacing:.14em;text-transform:uppercase">Oxford Games</p>
   <h1>Join the game</h1>
 
   <!-- step 1: code and name -->
@@ -59,6 +69,22 @@
       </div>
       <button id="sendBtn">Feed it! 🍃</button>
     </div>
+    <!-- Word Express: Go button, then the letter tiles -->
+    <div class="card hidden" id="goCard">
+      <p class="big">Ready? Press <b>Go!</b> and your letters appear on the big screen and here.</p>
+      <button id="goBtn">Go! ▶</button>
+    </div>
+    <div class="card hidden" id="weCard">
+      <div class="tiles" id="tiles"></div>
+      <div class="wbox" id="wbox"></div>
+      <div class="tools" style="margin-top:12px">
+        <button id="weBack" title="Delete a letter">⌫</button>
+        <button id="weClear" title="Clear the word">✖</button>
+        <button id="weMix" title="Mix the letters">🔀</button>
+        <button id="weAdd" class="add">✔ Add word</button>
+      </div>
+      <div class="found" id="found"></div>
+    </div>
     <div class="msg" id="gameMsg"></div>
     <div class="card"><p class="small" style="margin:0 0 6px">Scores</p><div id="board"></div></div>
   </div>
@@ -69,7 +95,10 @@
 <script src="../shared/live.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let conn = null, me = null, host = false, st = null, sent = false, note = "", approved = false;
+let conn = null, me = null, host = false, st = null, sent = false, note = "", approved = false, game = "";
+const GAMES = { "hungry-caterpillar": "Hungry Hungry Caterpillar", "word-express": "Word Express" };
+// Word Express: the letters as this phone shows them (the student can mix them) and the ones picked
+let order = [], pick = [], tilesKey = "";
 
 function say(el, text){ el.textContent = text; }
 function joinGame(){
@@ -95,7 +124,7 @@ function onStatus(s){
   const text = {
     nosetup: "Phone mode is not ready yet. Ask your teacher.",
     offline: "Connection lost. Trying again…",
-    full: "The game is full (6 teams). Ask your teacher.",
+    full: "The game is full. Ask your teacher.",
     replaced: "This game was opened in another window.",
     kicked: "Your teacher removed you from this game.",
   }[s];
@@ -107,20 +136,27 @@ function onStatus(s){
 function onMsg(m){
   if (m.sys === "hello") { host = !!m.host; if (m.pid && me) me.pid = m.pid; }
   else if (m.sys === "host") { host = !!m.on; }
-  else if (m.type === "approved") { approved = true; }
-  else if (m.type === "state") { st = m; st.rcv = Date.now(); sent = false; note = ""; }
+  else if (m.type === "approved") { approved = true; if (m.game) game = m.game; }
+  else if (m.type === "state") {
+    st = m; st.rcv = Date.now(); sent = false; note = ""; game = m.game || "hungry-caterpillar";
+    const k = (m.tiles || []).join("");
+    if (k !== tilesKey) { tilesKey = k; order = (m.tiles || []).map((c, i) => i); pick = []; }
+  }
   else if (m.type === "error") {
     const why = {
       notstarted: "The game hasn't started yet.",
       busy: "Wait a moment…",
       notyourturn: "Wait for your turn.",
-      letter: st ? "Your word must start with " + st.letter.toUpperCase() + "." : "Your word must start with the letter shown.",
+      letter: st && st.letter ? "Your word must start with " + st.letter.toUpperCase() + "." : "Your word must start with the letter shown.",
+      letters: "Use only the letters on the screen.",
     }[m.why] || "";
     note = why; sent = false;   // stays on screen until the next update from the big screen
   }
   render();
 }
 function render(){
+  say($("gameName"), "Oxford Games" + (GAMES[game] ? " · " + GAMES[game] : ""));
+  const we = game === "word-express";
   const teams = st ? st.teams : [];
   const mine = st && teams.find(t => t.pid === me.pid);
   const turn = st && st.phase === "play" && st.turnPid === me.pid;
@@ -129,13 +165,19 @@ function render(){
   else if (!st) say(status, approved ? "You're in! Waiting for the game to start…" : "Connected. Waiting for the teacher to accept your name…");
   else if (st.over) say(status, "Game over! Thanks for playing.");
   else if (!mine) say(status, "The game has started without you. You can join the next one.");
-  else if (turn) say(status, "Your turn!");
+  else if (we && st.turnPid === me.pid && st.phase === "ready") say(status, "Your turn! Get ready…");
+  else if (we && st.turnPid === me.pid && st.phase === "turnEnd") say(status, "Time's up! You found " + st.found.length + " word" + (st.found.length === 1 ? "" : "s") + ".");
+  else if (we && st.phase === "won") say(status, "We have a winner! 🏁");
+  else if (turn) say(status, we ? "Your turn! Make words with these letters:" : "Your turn!");
   else if (st.phase === "judge") say(status, "The teacher is checking the word…");
   else { const cur = teams.find(t => t.pid === st.turnPid); say(status, "Now: " + (cur ? cur.name : "…") + "."); }
 
   const myTurn = turn && !sent;
-  $("turnCard").classList.toggle("hidden", !myTurn);
-  if (myTurn) {
+  $("turnCard").classList.toggle("hidden", !myTurn || we);
+  $("goCard").classList.toggle("hidden", !(we && st && !st.over && st.phase === "ready" && st.turnPid === me.pid));
+  $("weCard").classList.toggle("hidden", !(we && turn));
+  if (we && turn) paintTiles();
+  if (myTurn && !we) {
     say($("prompt"), "Type a word that starts with:");
     say($("letter"), st.letter.toUpperCase());
     $("sendBtn").disabled = false;
@@ -154,7 +196,7 @@ function render(){
   });
   paintClock();
   if (note) say($("gameMsg"), note);
-  else if (st) say($("gameMsg"), turn ? "" : (st.msg || ""));
+  else if (st) say($("gameMsg"), turn && !we ? "" : (st.msg || "").replace(" ✔ Accept it", "").replace("✔ Accept it", ""));
 }
 // time per answer: the big screen sends the seconds left, the phone counts down by itself
 function paintClock(){
@@ -165,6 +207,35 @@ function paintClock(){
   el.classList.toggle("low", left <= 5); el.classList.remove("hidden");
 }
 setInterval(paintClock, 250);
+// ----- Word Express -----
+function paintTiles(){
+  const box = $("tiles"); box.innerHTML = "";
+  order.forEach(i => {
+    const b = document.createElement("button"); b.type = "button";
+    b.className = "tile" + (pick.includes(i) ? " used" : ""); b.textContent = st.tiles[i];
+    b.disabled = pick.includes(i) || sent;
+    b.onclick = () => { pick.push(i); note = ""; render(); };
+    box.appendChild(b);
+  });
+  say($("wbox"), pick.map(i => st.tiles[i]).join(""));
+  $("weAdd").disabled = sent || pick.length < 2;
+  const fd = $("found"); fd.innerHTML = "";
+  st.found.forEach(w => { const b = document.createElement("b"); b.textContent = w; fd.appendChild(b); });
+}
+function sendTiles(){
+  if (!st || st.turnPid !== me.pid || st.phase !== "play" || sent) return;
+  const w = pick.map(i => st.tiles[i]).join("");
+  if (w.length < 2) { note = "Words need at least 2 letters."; return render(); }
+  sent = true; note = "Sent: " + w.toUpperCase() + " …"; pick = [];
+  conn.send({ type: "word", word: w });
+  render();
+}
+$("goBtn").onclick = () => { if (!st || sent) return; sent = true; $("goBtn").disabled = true; conn.send({ type: "go" }); setTimeout(() => { $("goBtn").disabled = false; }, 1500); };
+$("weBack").onclick = () => { pick.pop(); render(); };
+$("weClear").onclick = () => { pick = []; render(); };
+$("weMix").onclick = () => { for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } render(); };
+$("weAdd").onclick = sendTiles;
+
 function sendWord(){
   if (!st || st.turnPid !== me.pid || sent) return;
   const rest = $("word").value.toLowerCase().replace(/[^a-z]/g, "");

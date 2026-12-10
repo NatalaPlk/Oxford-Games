@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vocab Pop!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0b0957; --brand:#c8323c; --brand2:#a5242d;
+    --cream:#f3ead9; --paper:#faf6ee; --card:#ffffff; --yellow:#ffd257; --mint:#3ddc84;
+    --ink:#0b0957; --muted:#55537e; --ok:#14a35a; --pink:#ff7eb6; --sky:#5ec8ff;
+    --display:"Archivo","Arial Black",Impact,sans-serif; --mono:"Space Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{font-family:"Archivo",system-ui,sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;overflow-x:hidden}
+  button{font:inherit;cursor:pointer;border:0;color:inherit}
+  a{color:var(--navy);text-decoration-color:var(--brand);text-underline-offset:3px}
+  .hidden{display:none!important}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 16px 48px}
+  .eyebrow{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--brand);margin:0 0 14px}
+  .home-link{display:inline-flex;align-items:center;gap:6px;margin:0 0 14px;font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--navy);text-decoration:none;border:2px solid var(--navy);border-radius:999px;padding:6px 14px;background:var(--card)}
+  .home-link:hover{background:var(--cream)}
+
+  /* hero */
+  .hero{display:grid;grid-template-columns:1.15fr 1fr;border:2px solid var(--navy);border-radius:26px;overflow:hidden;margin-bottom:22px;box-shadow:6px 6px 0 var(--navy)}
+  .hero .l{background:var(--navy);color:#fff;padding:30px 30px 34px}
+  .hero .l .eyebrow{color:#fff;margin:0} .hero .l .eyebrow b{color:#ff8a92}
+  .hero h1{margin:14px 0 6px;line-height:.88;font-family:var(--display);font-weight:900;font-size:clamp(48px,8vw,96px);letter-spacing:-.02em;text-transform:uppercase}
+  .hero h1 .w2{display:block;color:var(--yellow);font-stretch:70%}
+  .hero p{margin:16px 0 0;font-size:19px;line-height:1.5;color:#dcdaf5;max-width:36ch}
+  .hero .r{position:relative;min-height:260px;overflow:hidden;background:
+      radial-gradient(circle at 20% 30%,#ffd9ea 0 12%,transparent 13%),
+      radial-gradient(circle at 85% 75%,#d6f0ff 0 14%,transparent 15%),
+      radial-gradient(circle at 70% 18%,#fff2c2 0 9%,transparent 10%),
+      #ffeef5}
+  .pop{position:absolute;display:grid;place-items:center;border:2px solid var(--navy);box-shadow:4px 4px 0 var(--navy);background:var(--card);border-radius:18px;animation:bob 3.2s ease-in-out infinite}
+  .pop.pic{width:96px;height:96px;font-size:54px}
+  .pop.word{padding:10px 16px;font-family:var(--display);font-weight:900;font-size:22px;text-transform:uppercase;background:var(--yellow)}
+  .pop.back{width:80px;height:96px;background:var(--brand);color:#fff;font-size:40px;font-family:var(--display);font-weight:900}
+  .pop:nth-child(2){animation-delay:-.8s} .pop:nth-child(3){animation-delay:-1.6s} .pop:nth-child(4){animation-delay:-2.4s} .pop:nth-child(5){animation-delay:-.4s}
+  .burst{position:absolute;font-family:var(--display);font-weight:900;font-size:30px;color:var(--brand);transform:rotate(-12deg);text-shadow:2px 2px 0 #fff}
+  @keyframes bob{50%{transform:translateY(-10px) rotate(var(--r,0deg))}}
+
+  .marquee{overflow:hidden;border-top:2px solid var(--navy);border-bottom:2px solid var(--navy);background:var(--cream);margin:0 -16px 22px;white-space:nowrap}
+  .marquee div{display:inline-block;padding:12px 0;animation:scroll 60s linear infinite;font-family:var(--display);font-weight:900;font-size:24px;text-transform:uppercase}
+  .marquee b{color:var(--brand)} .marquee i{font-style:normal;margin:0 18px}
+  @keyframes scroll{to{transform:translateX(-50%)}}
+
+  /* panels */
+  .panel{background:var(--card);border:2px solid var(--navy);border-radius:22px;box-shadow:6px 6px 0 var(--navy);padding:22px;margin:0 0 20px}
+  .choices{display:flex;flex-wrap:wrap;gap:10px}
+  .chip{background:var(--card);border:2px solid var(--navy);color:var(--navy);padding:10px 18px;border-radius:999px;font-weight:700;font-size:16px}
+  .chip:hover{background:var(--cream)}
+  .chip.on{background:var(--navy);color:#fff}
+  .hint{color:var(--muted);font-size:14px;margin-top:12px;line-height:1.5}
+
+  /* big option cards: levels and game modes */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  .opt{position:relative;text-align:left;background:var(--paper);border:2px solid var(--navy);border-top:10px solid var(--c);border-radius:20px;padding:16px 18px 18px;transition:transform .12s,box-shadow .12s}
+  .opt:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--navy)}
+  .opt.on{background:var(--card);box-shadow:5px 5px 0 var(--navy);outline:3px solid var(--c);outline-offset:2px}
+  .opt.on::after{content:"✔";position:absolute;top:10px;right:12px;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:16px}
+  .opt .big{display:block;font-family:var(--display);font-weight:900;font-size:30px;text-transform:uppercase;line-height:1}
+  .opt .ico{font-size:34px;display:block;margin-bottom:6px}
+  .opt .tag{display:inline-block;margin-top:10px;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid var(--navy);border-radius:999px;padding:3px 10px;background:var(--c);color:var(--navy)}
+  .opt p{margin:10px 0 0;color:var(--muted);font-size:15px;line-height:1.45}
+
+  /* teams */
+  .teams-edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:16px}
+  .team-pick{display:flex;align-items:center;gap:12px;background:var(--paper);border:2px solid var(--navy);border-radius:20px;padding:10px 14px;border-top:10px solid var(--c)}
+  .team-pick .mon{width:70px;flex:none;cursor:pointer;transition:transform .15s}
+  .team-pick .mon:hover{transform:scale(1.08) rotate(-4deg)}
+  .team-pick .side{flex:1;min-width:0}
+  .team-pick input{width:100%;background:#fff;border:2px solid var(--navy);border-radius:999px;padding:7px 12px;font:inherit;font-size:17px;font-weight:700;color:var(--navy);outline:none}
+  .team-pick input::placeholder{color:#8e8cae}
+  .team-pick .swap{margin-top:6px;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.06em;background:transparent;color:var(--muted);text-decoration:underline}
+
+  /* rules summary */
+  .rules{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+  .rules li{display:flex;gap:12px;align-items:flex-start;font-size:17px;line-height:1.45}
+  .rules li span{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--navy);background:var(--yellow);display:grid;place-items:center;font-size:17px}
+
+  .start-row{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:10px}
+  .btn{padding:14px 26px;border-radius:999px;font-weight:800;font-size:17px;border:2px solid var(--navy);transition:transform .1s,box-shadow .1s,background .15s}
+  .btn:active{transform:translate(3px,3px);box-shadow:none!important}
+  .btn-red{background:var(--brand);color:#fff;box-shadow:4px 4px 0 var(--navy)}
+  .btn-red:hover{background:var(--brand2)}
+  .btn-big{font-size:22px;padding:18px 40px}
+  .soon{text-align:center;color:var(--brand);font-weight:700;min-height:1.4em;margin:12px 0 0}
+
+  @media (max-width:760px){
+    .hero{grid-template-columns:1fr}
+    .hero .r{min-height:220px}
+  }
+</style>
+</head>
+<body>
+
+<section id="setup" class="wrap">
+  <a class="home-link" href="../">← All games</a>
+  <div class="hero">
+    <div class="l">
+      <p class="eyebrow">Oxford Games <b>•</b> Vocabulary · Kids &amp; Teens</p>
+      <h1>Vocab<span class="w2">Pop!</span></h1>
+      <p>Pictures and words, pop pop pop! Find the pairs in a memory game, or see the picture and pick the right word. Be fast: the clock is ticking!</p>
+    </div>
+    <div class="r" aria-hidden="true">
+      <span class="pop pic" style="left:10%;top:14%;--r:-6deg">🍎</span>
+      <span class="pop word" style="left:44%;top:10%;--r:5deg">apple</span>
+      <span class="pop back" style="left:70%;top:36%;--r:8deg">?</span>
+      <span class="pop pic" style="left:16%;top:56%;--r:6deg">🐶</span>
+      <span class="pop word" style="left:46%;top:66%;--r:-4deg">dog</span>
+      <span class="burst" style="left:40%;top:40%">POP!</span>
+    </div>
+  </div>
+  <div class="marquee"><div><i>APPLE <b>→</b> MANZANA</i><i>DOG <b>→</b> PERRO</i><i>HOUSE <b>→</b> CASA</i><i>BALL <b>→</b> PELOTA</i><i>BOOK <b>→</b> LIBRO</i><i>CAT <b>→</b> GATO</i><i>APPLE <b>→</b> MANZANA</i><i>DOG <b>→</b> PERRO</i><i>HOUSE <b>→</b> CASA</i><i>BALL <b>→</b> PELOTA</i><i>BOOK <b>→</b> LIBRO</i><i>CAT <b>→</b> GATO</i></div></div>
+
+  <div class="panel">
+    <p class="eyebrow">01 · Level</p>
+    <div class="cards" id="levelChoices"></div>
+  </div>
+
+  <div class="panel">
+    <p class="eyebrow">02 · Game</p>
+    <div class="cards" id="modeChoices"></div>
+  </div>
+
+  <div class="panel">
+    <p class="eyebrow">03 · Players</p>
+    <div class="choices" id="teamCountChoices"></div>
+    <div class="teams-edit" id="teamNames"></div>
+    <div class="hint" id="teamHint"></div>
+  </div>
+
+  <div class="panel" id="timePanel">
+    <p class="eyebrow">04 · Time per turn</p>
+    <div class="choices" id="timeChoices"></div>
+    <div class="hint">Each team plays for this long, then it's the next team's turn.</div>
+  </div>
+
+  <div class="panel">
+    <p class="eyebrow" id="rulesTitle">How it works</p>
+    <ul class="rules" id="rules"></ul>
+  </div>
+
+  <div class="start-row">
+    <button class="btn btn-red btn-big" id="startBtn">Let's pop! 🎈</button>
+  </div>
+  <p class="soon" id="soon"></p>
+</section>
+
+<script src="../monster-rush/monsters.js"></script>
+<script>
+const STORE_KEY = "vocab-pop-v1";
+const $ = id => document.getElementById(id);
+function loadStore(){ try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch(e){ return {}; } }
+function saveStore(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch(e){} }
+const store = loadStore();
+
+const LEVELS = [
+  { id: 1, name: "Level 1", tag: "Primary", c: "#ffd257", text: "Easy everyday words with pictures. For young learners." },
+  { id: 2, name: "Level 2", tag: "Teens", c: "#5ec8ff", text: "More words and topics, for teenagers." },
+  { id: 3, name: "Level 3", tag: "Teens", c: "#ff7eb6", text: "Harder words, for teenagers who want a challenge." },
+];
+const MODES = [
+  { id: "memory", ico: "🧠", name: "Memory", c: "#3ddc84", text: "Turn over two cards and find the pairs: a picture and its word." },
+  { id: "picture", ico: "🖼️", name: "Picture Pop", c: "#ff9a4d", text: "See the picture and choose the right word." },
+];
+const TIME_CHOICES = [20, 30, 45, 60, 90];
+const LIVES = 5;   // picture game: lives per turn
+
+const cfg = Object.assign({ level: 1, mode: "memory", teamCount: 2, names: ["", "", ""], mons: ["gobo", "blinky", "plum"], time: 30 }, store.cfg || {});
+cfg.mons = (cfg.mons || []).filter((t, i, a) => MONSTERS[t] && a.indexOf(t) === i);
+for (const t of MONSTER_ORDER) if (cfg.mons.length < 3 && !cfg.mons.includes(t)) cfg.mons.push(t);
+if (!TIME_CHOICES.includes(cfg.time)) cfg.time = 30;
+if (![1, 2, 3].includes(cfg.teamCount)) cfg.teamCount = 2;
+const save = () => { store.cfg = cfg; saveStore(); };
+
+function optCard(o, on, onClick, top){
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "opt" + (on ? " on" : ""); b.style.setProperty("--c", o.c);
+  b.innerHTML = `${top}<span class="big"></span><p></p>`;
+  b.querySelector(".big").textContent = o.name; b.querySelector("p").textContent = o.text;
+  b.onclick = onClick;
+  return b;
+}
+
+function renderSetup(){
+  // 01 level
+  const lv = $("levelChoices"); lv.innerHTML = "";
+  LEVELS.forEach(l => {
+    const card = optCard(l, cfg.level === l.id, () => { cfg.level = l.id; save(); renderSetup(); }, "");
+    card.insertAdjacentHTML("beforeend", `<span class="tag">${l.tag === "Primary" ? "🧒 " : "🧑‍🎓 "}${l.tag}</span>`);
+    lv.appendChild(card);
+  });
+
+  // 02 game mode
+  const md = $("modeChoices"); md.innerHTML = "";
+  MODES.forEach(m => md.appendChild(optCard(m, cfg.mode === m.id, () => { cfg.mode = m.id; save(); renderSetup(); }, `<span class="ico">${m.ico}</span>`)));
+
+  // 03 players: solo or 2-3 teams, a monster for each team
+  const tc = $("teamCountChoices"); tc.innerHTML = "";
+  [[1, "🙋 Solo"], [2, "2 teams"], [3, "3 teams"]].forEach(([n, label]) => {
+    const el = document.createElement("button");
+    el.className = "chip" + (cfg.teamCount === n ? " on" : ""); el.textContent = label;
+    el.onclick = () => { cfg.teamCount = n; save(); renderSetup(); };
+    tc.appendChild(el);
+  });
+  const tn = $("teamNames"); tn.innerHTML = "";
+  const nTeams = cfg.teamCount;
+  for (let i = 0; i < nTeams; i++) {
+    const type = cfg.mons[i], d = document.createElement("div");
+    d.className = "team-pick"; d.style.setProperty("--c", MONSTERS[type].color);
+    d.innerHTML = `<div class="mon">${monsterSVG(type, "happy")}</div><div class="side"><input maxlength="20"><button class="swap" type="button">change monster ↻</button></div>`;
+    const inp = d.querySelector("input");
+    inp.placeholder = nTeams === 1 ? "Your name (" + MONSTERS[type].name + ")" : MONSTERS[type].name;
+    inp.value = cfg.names[i] || "";
+    inp.oninput = () => { cfg.names[i] = inp.value; save(); };
+    const swap = () => {
+      const used = cfg.mons.slice(0, nTeams), k = MONSTER_ORDER.indexOf(type);
+      for (let s = 1; s < MONSTER_ORDER.length; s++) {
+        const cand = MONSTER_ORDER[(k + s) % MONSTER_ORDER.length];
+        if (!used.includes(cand)) { cfg.mons[i] = cand; break; }
+      }
+      save(); renderSetup();
+    };
+    d.querySelector(".mon").onclick = swap; d.querySelector(".swap").onclick = swap;
+    tn.appendChild(d);
+  }
+  $("teamHint").textContent = nTeams === 1
+    ? "Play on your own, or the whole class together. Click the monster to change it."
+    : "Up to 3 teams. Click a monster to change it. If you don't type a name, the team takes the monster's name.";
+
+  // 04 time: only for teams
+  $("timePanel").classList.toggle("hidden", nTeams === 1);
+  const tm = $("timeChoices"); tm.innerHTML = "";
+  TIME_CHOICES.forEach(s => {
+    const el = document.createElement("button");
+    el.className = "chip" + (cfg.time === s ? " on" : ""); el.textContent = s + " s";
+    el.onclick = () => { cfg.time = s; save(); renderSetup(); };
+    tm.appendChild(el);
+  });
+
+  renderRules();
+}
+
+// the rules change with the game and the players
+function renderRules(){
+  const teams = cfg.teamCount > 1, t = cfg.time, mode = MODES.find(m => m.id === cfg.mode);
+  $("rulesTitle").textContent = "How it works · " + mode.name + (teams ? " · teams" : " · solo");
+  const R = cfg.mode === "memory"
+    ? (teams ? [
+        ["⏱", `Each team has <b>${t} seconds</b> per turn.`],
+        ["🃏", "Turn over two cards: a <b>picture</b> and a <b>word</b>. If they match, it's a pair!"],
+        ["⭐", "Find <b>as many pairs as you can</b> before the time is up. 1 point per pair."],
+        ["🔁", "Then it's the next team's turn. The team with the most pairs wins."],
+      ] : [
+        ["🃏", "Turn over two cards: a <b>picture</b> and a <b>word</b>. If they match, it's a pair!"],
+        ["🏁", "Find <b>all the pairs</b> with as few tries as you can."],
+      ])
+    : (teams ? [
+        ["⏱", `Each team has <b>${t} seconds</b> per turn.`],
+        ["🖼️", "See the picture and choose the right word. Answer <b>as many cards as you can</b>."],
+        ["✌️", "You have <b>two tries</b> for each card. Wrong twice? You lose a life ❤️."],
+        ["❤️", `<b>${LIVES} lives</b> per turn. No lives left? The turn ends, even if there is time left.`],
+      ] : [
+        ["🖼️", "See the picture and choose the right word. Answer <b>as many cards as you can</b>."],
+        ["✌️", "You have <b>two tries</b> for each card. Wrong twice? You lose a life ❤️."],
+        ["❤️", `<b>${LIVES} lives</b>. The game ends when you have no lives left.`],
+      ]);
+  $("rules").innerHTML = R.map(([i, txt]) => `<li><span>${i}</span><div>${txt}</div></li>`).join("");
+}
+
+$("startBtn").onclick = () => {
+  const l = LEVELS.find(x => x.id === cfg.level);
+  $("soon").textContent = `${l.name} (${l.tag}) is coming soon: the words aren't ready yet.`;
+};
+
+renderSetup();
+</script>
+</body>
+</html>

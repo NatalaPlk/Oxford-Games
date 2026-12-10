@@ -92,6 +92,76 @@
   .btn-big{font-size:22px;padding:18px 40px}
   .soon{text-align:center;color:var(--brand);font-weight:700;min-height:1.4em;margin:12px 0 0}
 
+  /* ---------- game ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .pill{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;border:2px solid var(--navy);border-radius:999px;padding:6px 14px;background:var(--card)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn-plain{background:var(--card);color:var(--navy);text-decoration:none;display:inline-block}
+  .btn-plain:hover{background:var(--cream)}
+  .btn-sm{padding:8px 16px;font-size:15px}
+  .scorebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--navy);color:#fff;border-radius:18px;padding:10px 14px;box-shadow:5px 5px 0 var(--brand)}
+  .scorebar .lab{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.2em;color:var(--yellow)}
+  .ts{display:flex;align-items:center;gap:8px;border-radius:999px;padding:4px 14px 4px 6px;border:2px solid transparent;background:rgba(255,255,255,.08);font-weight:800}
+  .ts.now{border-color:var(--yellow);background:rgba(255,210,87,.18)}
+  .ts .face{width:34px;height:34px;border-radius:50%;background:var(--c,#fff);display:grid;place-items:center;overflow:hidden}
+  .ts .face img{width:30px;height:30px;object-fit:contain}
+  .ts b{font-family:var(--display);font-size:22px;color:var(--yellow)}
+  .scorebar .stat{margin-left:auto;font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  .scorebar .stat b{color:var(--yellow);font-size:16px}
+  .timer{display:flex;align-items:center;gap:12px;margin:14px 0 0}
+  .timer b{font-family:var(--display);font-weight:900;font-size:26px;min-width:68px;text-align:center;border:2px solid var(--navy);border-radius:12px;padding:2px 10px;background:var(--card)}
+  .timer .bar{flex:1;height:14px;border:2px solid var(--navy);border-radius:99px;background:var(--card);overflow:hidden}
+  .timer .bar i{display:block;height:100%;width:100%;background:#2e9e5b;transition:width .2s linear,background .3s}
+  .timer.low b{background:var(--brand);color:#fff}
+  .timer.low .bar i{background:var(--brand)}
+  .turnline{margin:14px 0 0;font-size:20px;font-weight:700;text-align:center;min-height:36px}
+  .turnline .who{display:inline-block;background:var(--c);color:#fff;font-family:var(--display);font-weight:900;text-transform:uppercase;border-radius:10px;padding:1px 12px;font-size:22px;vertical-align:-2px}
+  .msg{text-align:center;min-height:1.5em;margin:6px 0 0;font-weight:700;color:var(--muted)}
+  .msg.bad{color:var(--brand)} .msg.ok{color:var(--ok)}
+
+  .board{--n:4;--lc:#ffd257;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:clamp(4px,1.2vw,12px);width:min(100%,max(300px,calc(100vh - 360px)));margin:12px auto}
+  .card{position:relative;aspect-ratio:1;padding:0;background:none;perspective:800px;container-type:inline-size;-webkit-tap-highlight-color:transparent}
+  .card .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .35s}
+  .card.up .in,.card.matched .in{transform:rotateY(180deg)}
+  .card .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--navy);border-radius:14%;display:grid;place-items:center;overflow:hidden}
+  .card .back{background:var(--lc);color:var(--navy);font-family:var(--display);font-weight:900;font-size:46cqw;box-shadow:3px 3px 0 var(--navy);transition:transform .1s}
+  .card:not(.up):not(.matched):hover .back{transform:translate(-2px,-2px)}
+  .card .front{transform:rotateY(180deg);background:#fff}
+  .card .front.pic span{font-size:56cqw;line-height:1}
+  .card .front.pic img{width:80%;height:80%;object-fit:contain}
+  .card .front.word span{font-family:var(--display);font-weight:900;text-transform:uppercase;font-size:var(--fs,20cqw);text-align:center;line-height:1.05;padding:0 3%}
+  .card .front.star{background:var(--yellow)}
+  .card .front.star span{font-size:56cqw;line-height:1}
+  .card.matched .front{background:color-mix(in srgb,var(--c,#14a35a) 24%,#fff);border-color:var(--c,#14a35a);box-shadow:inset 0 0 0 3px var(--c,#14a35a)}
+  .card.gone{visibility:hidden;pointer-events:none}
+  .card.shuf .in{animation:shuf .45s}
+  @keyframes shuf{25%{transform:rotate(-8deg) scale(.92)}60%{transform:rotate(7deg) scale(.96)}}
+  .card.hint .back{animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(.94)}}
+
+  .lastbox{max-width:640px;margin:6px auto 0;background:var(--card);border:2px solid var(--navy);border-radius:20px;box-shadow:5px 5px 0 var(--navy);padding:14px 18px;text-align:center}
+  .lastbox p{margin:0 0 10px;font-size:18px;font-weight:700}
+  .lastbox .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .lastbox input{flex:1;min-width:180px;max-width:340px;font:inherit;font-size:22px;font-weight:700;padding:10px 16px;border:2px solid var(--navy);border-radius:999px;color:var(--navy);background:#fff;outline:none}
+  .lastbox.shake{animation:shk .4s}
+  @keyframes shk{20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+
+  .toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) rotate(-3deg);z-index:50;pointer-events:none;background:var(--brand);color:#fff;border:3px solid var(--navy);border-radius:24px;box-shadow:8px 8px 0 var(--navy);padding:18px 34px;font-family:var(--display);font-weight:900;font-size:clamp(26px,5vw,52px);text-transform:uppercase;text-align:center;max-width:92vw;animation:toastin .3s}
+  @keyframes toastin{from{transform:translate(-50%,-50%) rotate(-3deg) scale(.5);opacity:0}}
+
+  /* end */
+  .end{text-align:center}
+  .end h1{font-family:var(--display);font-weight:900;font-size:clamp(40px,7vw,80px);text-transform:uppercase;margin:6px 0 4px;line-height:.95}
+  .end .sub{font-size:20px;color:var(--muted);margin:6px 0}
+  .podium{display:flex;justify-content:center;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:24px 0}
+  .pod{width:170px;background:var(--card);border:2px solid var(--navy);border-top:10px solid var(--c);border-radius:20px;box-shadow:5px 5px 0 var(--navy);padding:12px 10px 16px}
+  .pod.p0{transform:translateY(-14px);background:#fff8dc}
+  .pod .pmon{width:96px;margin:0 auto}
+  .pod .crown{display:block;font-size:30px;line-height:1}
+  .pod .n{font-family:var(--display);font-weight:900;font-size:22px;text-transform:uppercase;margin-top:6px;overflow-wrap:anywhere}
+  .pod .s{font-family:var(--mono);font-weight:700;font-size:15px;color:var(--muted)}
+  .pod .rank{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--brand);font-weight:700}
+
   @media (max-width:760px){
     .hero{grid-template-columns:1fr}
     .hero .r{min-height:220px}
@@ -129,15 +199,21 @@
     <div class="cards" id="modeChoices"></div>
   </div>
 
+  <div class="panel" id="sizePanel">
+    <p class="eyebrow">03 · Cards</p>
+    <div class="choices" id="sizeChoices"></div>
+    <div class="hint" id="sizeHint"></div>
+  </div>
+
   <div class="panel">
-    <p class="eyebrow">03 · Players</p>
+    <p class="eyebrow">04 · Players</p>
     <div class="choices" id="teamCountChoices"></div>
     <div class="teams-edit" id="teamNames"></div>
     <div class="hint" id="teamHint"></div>
   </div>
 
   <div class="panel" id="timePanel">
-    <p class="eyebrow">04 · Time per turn</p>
+    <p class="eyebrow">05 · Time per turn</p>
     <div class="choices" id="timeChoices"></div>
     <div class="hint">Each team plays for this long, then it's the next team's turn.</div>
   </div>
@@ -153,7 +229,48 @@
   <p class="soon" id="soon"></p>
 </section>
 
+<!-- ================= GAME ================= -->
+<section id="game" class="wrap hidden">
+  <div class="topbar">
+    <span class="pill" id="gamePill">Vocab Pop!</span>
+    <div class="actions">
+      <a class="btn btn-plain btn-sm" href="../" onclick="return confirm('Leave this game and go back to all games?')">🏠 All games</a>
+      <button class="btn btn-plain btn-sm" id="remixBtn" title="Shuffle the cards that are still face down">🔀 Remix</button>
+      <button class="btn btn-plain btn-sm" id="soundBtn" title="Sounds on / off">🔊</button>
+      <button class="btn btn-plain btn-sm" id="endBtn">End game</button>
+    </div>
+  </div>
+  <div class="scorebar" id="scorebar"></div>
+  <div class="timer hidden" id="timer"><b id="timerNum">30 s</b><span class="bar"><i id="timerBar"></i></span></div>
+  <p class="turnline" id="turnline"></p>
+  <div class="board" id="board"></div>
+  <div class="lastbox hidden" id="lastBox">
+    <p>⭐ Last pair! The picture is out: <b>type the hidden word</b>.</p>
+    <div class="row">
+      <input id="guess" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="type the word…">
+      <button class="btn btn-red" id="guessBtn">Pop it! 🎈</button>
+    </div>
+  </div>
+  <div class="msg" id="msg"></div>
+</section>
+
+<!-- ================= END ================= -->
+<section id="end" class="wrap end hidden">
+  <p class="eyebrow">Vocab Pop! · The end</p>
+  <h1 id="endTitle"></h1>
+  <p class="sub" id="endSub"></p>
+  <div class="podium" id="podium"></div>
+  <div class="start-row">
+    <button class="btn btn-red btn-big" id="againBtn">Play again</button>
+    <button class="btn btn-plain" id="setupBtn">Change settings</button>
+    <a class="btn btn-plain" href="../">🏠 All games</a>
+  </div>
+</section>
+
+<div id="toast" class="toast hidden"></div>
+
 <script src="../monster-rush/monsters.js"></script>
+<script src="data.js"></script>
 <script>
 const STORE_KEY = "vocab-pop-v1";
 const $ = id => document.getElementById(id);
@@ -173,7 +290,10 @@ const MODES = [
 const TIME_CHOICES = [20, 30, 45, 60, 90];
 const LIVES = 5;   // picture game: lives per turn
 
-const cfg = Object.assign({ level: 1, mode: "memory", teamCount: 2, names: ["", "", ""], mons: ["gobo", "blinky", "plum"], time: 30 }, store.cfg || {});
+const SIZES = [4, 5, 6];            // memory board: 4x4, 5x5 (with the ⭐ card in the middle), 6x6
+const LAST_POINTS = 1;               // points for guessing the last word
+const cfg = Object.assign({ level: 1, mode: "memory", size: 4, teamCount: 2, names: ["", "", ""], mons: ["gobo", "blinky", "plum"], time: 30, sound: true }, store.cfg || {});
+if (!SIZES.includes(cfg.size)) cfg.size = 4;
 cfg.mons = (cfg.mons || []).filter((t, i, a) => MONSTERS[t] && a.indexOf(t) === i);
 for (const t of MONSTER_ORDER) if (cfg.mons.length < 3 && !cfg.mons.includes(t)) cfg.mons.push(t);
 if (!TIME_CHOICES.includes(cfg.time)) cfg.time = 30;
@@ -202,7 +322,19 @@ function renderSetup(){
   const md = $("modeChoices"); md.innerHTML = "";
   MODES.forEach(m => md.appendChild(optCard(m, cfg.mode === m.id, () => { cfg.mode = m.id; save(); renderSetup(); }, `<span class="ico">${m.ico}</span>`)));
 
-  // 03 players: solo or 2-3 teams, a monster for each team
+  // 03 cards (memory only)
+  $("sizePanel").classList.toggle("hidden", cfg.mode !== "memory");
+  const sz = $("sizeChoices"); sz.innerHTML = "";
+  SIZES.forEach(n => {
+    const el = document.createElement("button");
+    el.className = "chip" + (cfg.size === n ? " on" : ""); el.textContent = `${n} × ${n}`;
+    el.onclick = () => { cfg.size = n; save(); renderSetup(); };
+    sz.appendChild(el);
+  });
+  const pairsN = Math.floor(cfg.size * cfg.size / 2);
+  $("sizeHint").textContent = `${cfg.size * cfg.size - (cfg.size === 5 ? 1 : 0)} cards: ${pairsN} pairs` + (cfg.size === 5 ? ", plus a ⭐ surprise card in the middle." : ".");
+
+  // 04 players: solo or 2-3 teams, a monster for each team
   const tc = $("teamCountChoices"); tc.innerHTML = "";
   [[1, "🙋 Solo"], [2, "2 teams"], [3, "3 teams"]].forEach(([n, label]) => {
     const el = document.createElement("button");
@@ -235,7 +367,7 @@ function renderSetup(){
     ? "Play on your own, or the whole class together. Click the monster to change it."
     : "Up to 3 teams. Click a monster to change it. If you don't type a name, the team takes the monster's name.";
 
-  // 04 time: only for teams
+  // 05 time: only for teams
   $("timePanel").classList.toggle("hidden", nTeams === 1);
   const tm = $("timeChoices"); tm.innerHTML = "";
   TIME_CHOICES.forEach(s => {
@@ -252,15 +384,19 @@ function renderSetup(){
 function renderRules(){
   const teams = cfg.teamCount > 1, t = cfg.time, mode = MODES.find(m => m.id === cfg.mode);
   $("rulesTitle").textContent = "How it works · " + mode.name + (teams ? " · teams" : " · solo");
+  const star = cfg.size === 5 ? [["😱", "Careful with the <b>surprise card</b> in the middle: <b>Oh no! End of turn!</b>"]] : [];
   const R = cfg.mode === "memory"
     ? (teams ? [
-        ["⏱", `Each team has <b>${t} seconds</b> per turn.`],
-        ["🃏", "Turn over two cards: a <b>picture</b> and a <b>word</b>. If they match, it's a pair!"],
-        ["⭐", "Find <b>as many pairs as you can</b> before the time is up. 1 point per pair."],
-        ["🔁", "Then it's the next team's turn. The team with the most pairs wins."],
+        ["⏱", `Each team has <b>${t} seconds</b> per turn. The clock keeps running!`],
+        ["🃏", "Turn over two cards: a <b>picture</b> and a <b>word</b>. Match? <b>+1 point</b> and the cards stay face up. No match? They turn back and you try again."],
+        ...star,
+        ["🔀", "Next team, same cards. The teacher can <b>Remix</b> the cards that are still face down."],
+        ["🏁", `The <b>last pair</b> is a guess: <b>type the hidden word</b> (+${LAST_POINTS} point). Wrong? It's the next team's turn.`],
       ] : [
-        ["🃏", "Turn over two cards: a <b>picture</b> and a <b>word</b>. If they match, it's a pair!"],
-        ["🏁", "Find <b>all the pairs</b> with as few tries as you can."],
+        ["🃏", "Turn over two cards: a <b>picture</b> and a <b>word</b>. Match? The cards stay face up."],
+        ...star,
+        ["🏁", "Find all the pairs. The <b>last pair</b> is a guess: <b>type the hidden word</b>."],
+        ["🔢", "We count your tries. Fewer tries is better!"],
       ])
     : (teams ? [
         ["⏱", `Each team has <b>${t} seconds</b> per turn.`],
@@ -275,10 +411,245 @@ function renderRules(){
   $("rules").innerHTML = R.map(([i, txt]) => `<li><span>${i}</span><div>${txt}</div></li>`).join("");
 }
 
+/* ================= GAME: MEMORY ================= */
+let G = null, timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+const team = () => G.teams[G.turn];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function show(id){ ["setup", "game", "end"].forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0, 0); }
+
+/* sounds (made by the browser; the 🔊 button turns them off) */
+let actx = null;
+function tone(freqs, dur = .1, type = "sine", slide = 0, vol = .18){
+  if (!cfg.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * dur;
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(f * slide, t + dur);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+    });
+  } catch (e) {}
+}
+const sFlip = () => tone([520], .06, "triangle", 1.3, .12);
+const sMatch = () => tone([523, 659, 784], .1, "triangle");
+const sNo = () => tone([260, 200], .12, "square", 0, .1);
+const sOh = () => tone([440, 330, 220, 150], .14, "sawtooth", .8, .12);
+const sMix = () => tone([300, 420, 360, 500], .07, "triangle");
+const sWin = () => tone([523, 659, 784, 1047, 784, 1047], .13, "triangle");
+
+/* time per turn: only with teams, and it runs all the time (also while two wrong cards are showing) */
+const T = { left: Infinity, at: Date.now() };
+const teamsMode = () => G && G.teams.length > 1;
+const secsLeft = () => Math.max(0, Math.ceil(T.left / 1000));
+function paintTimer(){
+  const box = $("timer"), on = teamsMode();
+  box.classList.toggle("hidden", !on); if (!on) return;
+  $("timerNum").textContent = secsLeft() + " s";
+  $("timerBar").style.width = Math.max(0, Math.min(100, T.left / (cfg.time * 1000) * 100)) + "%";
+  box.classList.toggle("low", T.left <= 5000);
+}
+function resetTimer(){ T.left = teamsMode() ? cfg.time * 1000 : Infinity; T.at = Date.now(); paintTimer(); }
+setInterval(() => {
+  const now = Date.now(), dt = Math.min(1000, now - T.at); T.at = now;   // a hidden tab can't make a team lose a whole turn at once
+  if (!teamsMode() || !["play", "last"].includes(G.phase) || $("game").classList.contains("hidden")) return;
+  T.left -= dt; paintTimer();
+  if (T.left <= 0) timeUp();
+}, 200);
+function timeUp(){
+  const t = team(); clearTimers(); closeOpen(); G.busy = false;
+  passTurn(`⏰ Time's up for ${t.name}!`);
+}
+function passTurn(why){
+  G.turn = (G.turn + 1) % G.teams.length; resetTimer(); paintScore();
+  say(`${why} Now it's ${team().name}'s turn.`, "bad");
+}
+
+/* messages */
+function say(text, kind = ""){ const m = $("msg"); m.className = "msg " + kind; m.textContent = text; }
+function toast(text, ms = 1500){
+  const t = $("toast"); t.textContent = text; t.classList.remove("hidden");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add("hidden"), ms);
+}
+
+/* start */
+function startGame(){
+  const n = cfg.size, pairs = Math.floor(n * n / 2), pool = (VOCAB[cfg.level] || []).slice();
+  if (pool.length < pairs) { $("soon").textContent = `Level ${cfg.level} has ${pool.length} words so far, and a ${n}×${n} board needs ${pairs}.`; return; }
+  $("soon").textContent = "";
+  const cards = [];
+  shuffle(pool).slice(0, pairs).forEach(w => { cards.push({ kind: "pic", key: w.word, w }, { kind: "word", key: w.word, w }); });
+  shuffle(cards);
+  if (n === 5) cards.splice(12, 0, { kind: "star" });   // the ⭐ surprise card, in the middle of the 5×5
+  cards.forEach(c => { c.state = "down"; c.by = -1; });
+  const teams = [];
+  for (let i = 0; i < cfg.teamCount; i++) teams.push({ name: (cfg.names[i] || "").trim() || MONSTERS[cfg.mons[i]].name, mon: cfg.mons[i], score: 0 });
+  G = { n, cards, teams, turn: 0, open: [], busy: false, phase: "play", tries: 0, pairs, found: 0, lastIdx: null, solved: false };
+  clearTimers(); buildBoard(); show("game");
+  $("lastBox").classList.add("hidden"); $("remixBtn").classList.remove("hidden");
+  $("gamePill").textContent = `Vocab Pop! · ${LEVELS.find(l => l.id === cfg.level).name}`;
+  $("soundBtn").textContent = cfg.sound ? "🔊" : "🔇";
+  resetTimer(); paintScore(); say("");
+}
+
+/* board */
+const isImg = p => /\.(png|jpe?g|webp|gif|svg)$/i.test(p || "");
+function buildBoard(){
+  const b = $("board"); b.innerHTML = "";
+  b.style.setProperty("--n", G.n); b.style.setProperty("--lc", LEVELS.find(l => l.id === cfg.level).c);
+  G.cards.forEach((c, i) => {
+    const el = document.createElement("button"); el.type = "button"; el.setAttribute("aria-label", "card " + (i + 1));
+    el.innerHTML = '<span class="in"><span class="face back">?</span><span class="face front"></span></span>';
+    el.onclick = () => flip(i);
+    b.appendChild(el); fillFront(i); paintCard(i);
+  });
+}
+function fillFront(i){
+  const c = G.cards[i], f = $("board").children[i].querySelector(".front");
+  f.className = "face front " + c.kind; f.innerHTML = "";
+  if (c.kind === "star") f.innerHTML = "<span>😱</span>";
+  else if (c.kind === "pic") {
+    if (isImg(c.w.pic)) { const im = document.createElement("img"); im.alt = ""; im.src = c.w.pic; f.appendChild(im); }
+    else { const s = document.createElement("span"); s.textContent = c.w.pic; f.appendChild(s); }
+  } else { const s = document.createElement("span"); s.textContent = c.w.word; const longest = Math.max(...c.w.word.split(" ").map(x => x.length));   // the longest single word has to fit in one line
+    s.style.setProperty("--fs", Math.min(24, 112 / Math.max(4, longest)) + "cqw"); f.appendChild(s); }
+}
+function paintCard(i){
+  const c = G.cards[i], el = $("board").children[i];
+  el.className = "card" + (c.state === "up" ? " up" : "") + (c.state === "matched" ? " matched" : "") + (c.state === "gone" ? " gone" : "");
+  el.style.setProperty("--c", c.by >= 0 ? MONSTERS[G.teams[c.by].mon].color : "#14a35a");
+}
+function closeOpen(){
+  G.open.forEach(i => { if (G.cards[i].state === "up") G.cards[i].state = "down"; paintCard(i); });
+  G.open = [];
+}
+
+/* score bar and turn line */
+function paintScore(){
+  const sb = $("scorebar"); sb.innerHTML = "";
+  if (teamsMode()) {
+    sb.insertAdjacentHTML("beforeend", '<span class="lab">POINTS</span>');
+    G.teams.forEach((t, i) => {
+      const ts = document.createElement("span"); ts.className = "ts" + (i === G.turn && G.phase !== "over" ? " now" : ""); ts.style.setProperty("--c", MONSTERS[t.mon].color);
+      ts.innerHTML = `<span class="face"><img src="${MONSTER_DIR}${MONSTERS[t.mon].img}.png" alt=""></span><span class="nm"></span><b>${t.score}</b>`;
+      ts.querySelector(".nm").textContent = t.name; sb.appendChild(ts);
+    });
+    sb.insertAdjacentHTML("beforeend", `<span class="stat">PAIRS <b>${G.found}/${G.pairs}</b></span>`);
+  } else {
+    sb.insertAdjacentHTML("beforeend", `<span class="lab">${G.teams[0].name.toUpperCase()}</span><span class="stat" style="margin-left:0">PAIRS <b>${G.found}/${G.pairs}</b> · TRIES <b>${G.tries}</b></span>`);
+  }
+  const tl = $("turnline");
+  if (G.phase === "over") tl.textContent = "";
+  else if (teamsMode()) { tl.innerHTML = `<span class="who"></span> ${G.phase === "last" ? "type the hidden word!" : "flip two cards!"}`; const w = tl.querySelector(".who"); w.textContent = team().name; w.style.setProperty("--c", MONSTERS[team().mon].color); }
+  else tl.textContent = G.phase === "last" ? "Type the hidden word!" : "Flip two cards: find the pairs!";
+}
+
+/* a card is clicked */
+function flip(i){
+  if (!G || G.busy || G.phase !== "play") return;
+  const c = G.cards[i]; if (c.state !== "down") return;
+  c.state = "up"; paintCard(i); sFlip(); G.open.push(i);
+  if (c.kind === "star") {   // the surprise card: the turn is over
+    G.busy = true; sOh();
+    toast(teamsMode() ? "Oh no! End of turn!" : "Oh no! Try again!");
+    later(() => { closeOpen(); G.busy = false; if (teamsMode()) passTurn(`😱 ${team().name} found the surprise card!`); else say("😱 The surprise card! Keep going.", "bad"); }, 1700);
+    return;
+  }
+  if (G.open.length < 2) return;
+  G.tries++;
+  const [a, b] = G.open.map(k => G.cards[k]);
+  if (a.key === b.key && a.kind !== b.kind) {   // a pair: a picture and its word
+    a.state = b.state = "matched"; a.by = b.by = G.turn;
+    G.open.forEach(paintCard); G.open = []; G.found++;
+    team().score++; sMatch(); paintScore(); say("✔ A pair!", "ok");
+    if (G.found === G.pairs - 1) { G.busy = true; later(startLast, 800); }
+  } else {
+    G.busy = true; sNo(); paintScore(); say("Not a pair… try again!", "bad");
+    later(() => { closeOpen(); G.busy = false; }, 1000);
+  }
+}
+
+/* remix: shuffle only the cards still face down (the matched ones stay where they are) */
+function remix(){
+  if (!G || G.phase !== "play" || G.busy) return;
+  closeOpen();
+  const idx = G.cards.map((c, i) => i).filter(i => G.cards[i].kind !== "star" && G.cards[i].state === "down");
+  const moved = shuffle(idx.map(i => G.cards[i]));
+  idx.forEach((i, k) => { G.cards[i] = moved[k]; });
+  idx.forEach(i => { fillFront(i); paintCard(i); const el = $("board").children[i]; el.classList.add("shuf"); setTimeout(() => el.classList.remove("shuf"), 500); });
+  sMix(); say("🔀 Remix! The matched cards stay where they are.");
+}
+
+/* last pair: nobody flips it, they have to type the hidden word */
+function startLast(){
+  const left = G.cards.map((c, i) => i).filter(i => G.cards[i].kind !== "star" && G.cards[i].state === "down");
+  const star = G.cards.findIndex(c => c.kind === "star");
+  if (star >= 0) { G.cards[star].state = "gone"; paintCard(star); }   // the surprise card disappears
+  const p = left.find(i => G.cards[i].kind === "pic"), w = left.find(i => G.cards[i].kind === "word");
+  G.lastIdx = { pic: p, word: w }; G.phase = "last"; G.busy = false;
+  G.cards[p].state = "up"; paintCard(p);
+  $("board").children[w].classList.add("hint");
+  $("remixBtn").classList.add("hidden");
+  $("lastBox").classList.remove("hidden"); $("guess").value = ""; $("guess").focus({ preventScroll: true });
+  paintScore(); say("");
+}
+function guess(){
+  if (!G || G.phase !== "last" || G.busy) return;
+  const norm = s => s.toLowerCase().replace(/[^a-z' -]/g, "").replace(/\s+/g, " ").trim();
+  const v = norm($("guess").value); if (!v) return;
+  G.tries++;
+  const w = G.cards[G.lastIdx.word];
+  if (v === norm(w.key)) {
+    G.busy = true; G.solved = true; team().score += LAST_POINTS; G.found++;
+    w.state = "matched"; w.by = G.turn; G.cards[G.lastIdx.pic].state = "matched"; G.cards[G.lastIdx.pic].by = G.turn;
+    $("board").children[G.lastIdx.word].classList.remove("hint");
+    paintCard(G.lastIdx.word); paintCard(G.lastIdx.pic); sMatch(); paintScore(); toast("Pop! 🎈 " + w.key.toUpperCase(), 1600);
+    later(finish, 2200);
+  } else {
+    const box = $("lastBox"); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake"); sNo();
+    $("guess").value = "";
+    if (teamsMode()) { toast("Not quite!", 1000); passTurn("✘ Wrong word!"); }
+    else say("Not quite… try again!", "bad");
+  }
+}
+
+/* the end */
+function finish(){
+  clearTimers(); G.phase = "over"; G.busy = false; paintScore();
+  const solo = G.teams.length === 1;
+  const order = G.teams.map((t, i) => ({ t, i })).sort((a, b) => b.t.score - a.t.score);
+  order.forEach((o, k) => { o.place = k && order[k - 1].t.score === o.t.score ? order[k - 1].place : k; });
+  const winners = order.filter(o => o.place === 0);
+  $("endTitle").textContent = solo ? (G.solved ? "All pairs found!" : "Game over!") : (G.found === 0 ? "Game over!" : winners.length > 1 ? "It's a tie!" : winners[0].t.name + " wins!");
+  $("endSub").textContent = solo
+    ? `${G.found} of ${G.pairs} pairs in ${G.tries} ${G.tries === 1 ? "try" : "tries"}.`
+    : `${G.found} of ${G.pairs} pairs found${G.solved ? ", and the last word was guessed!" : "."}`;
+  const pod = $("podium"); pod.innerHTML = "";
+  const slots = order.length === 2 ? [1, 0] : order.length === 3 ? [1, 0, 2] : [0];
+  slots.forEach(k => {
+    const { t, place } = order[k], d = document.createElement("div");
+    d.className = "pod p" + place; d.style.setProperty("--c", MONSTERS[t.mon].color);
+    d.innerHTML = `<div class="pmon">${place === 0 && !solo ? '<span class="crown">👑</span>' : ""}${monsterSVG(t.mon, place === 0 ? "joy" : "happy")}</div><div class="n"></div><div class="s">${t.score} pt${t.score === 1 ? "" : "s"}</div>${solo ? "" : `<div class="rank">${["1st", "2nd", "3rd"][place]}</div>`}`;
+    d.querySelector(".n").textContent = t.name; pod.appendChild(d);
+  });
+  show("end"); sWin();
+}
+
+/* events */
 $("startBtn").onclick = () => {
-  const l = LEVELS.find(x => x.id === cfg.level);
-  $("soon").textContent = `${l.name} (${l.tag}) is coming soon: the words aren't ready yet.`;
+  if (cfg.mode === "picture") { $("soon").textContent = "Picture Pop is coming soon. Try Memory!"; return; }
+  startGame();
 };
+$("remixBtn").onclick = remix;
+$("soundBtn").onclick = () => { cfg.sound = !cfg.sound; save(); $("soundBtn").textContent = cfg.sound ? "🔊" : "🔇"; };
+$("endBtn").onclick = () => { if (confirm("End the game now?")) finish(); };
+$("guessBtn").onclick = guess;
+$("guess").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); guess(); } });
+$("againBtn").onclick = startGame;
+$("setupBtn").onclick = () => { renderSetup(); show("setup"); };
 
 renderSetup();
 </script>

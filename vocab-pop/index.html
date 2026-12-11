@@ -170,9 +170,9 @@
   .bal .fx img{position:absolute;left:0;top:0;width:100%;height:auto;opacity:0}
   .bal .fx img.on{opacity:1}
   .bal .fx.fade{transition:opacity .35s ease-in,transform .35s ease-in;opacity:0;transform:translateY(14%)}
-  .bal.pop .fx{display:block}
-  .bal.pop .b{animation:none;transform:none}
-  .bal.pop .b>img,.bal.pop .w{visibility:hidden}
+  .bal.burst .fx{display:block}
+  .bal.burst .b{animation:none;transform:none}
+  .bal.burst .b>img,.bal.burst .w{visibility:hidden}
   .bal.bad .b{animation:deflate .7s ease-in forwards}
   @keyframes deflate{to{transform:scale(.45) rotate(35deg) translateY(60px);opacity:.25}}
   .bal.right .b img{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 10px #2e9e5b) drop-shadow(0 0 4px #2e9e5b)}
@@ -990,7 +990,7 @@ function ppHit(b, o){
   if (!G || G.mode !== "picture" || G.busy || G.pause || G.phase !== "play" || !G.cur || G.cur.done) return;
   G.cur.done = true; G.busy = true; ppFreeze();
   if (o.ok) {
-    b.classList.add("pop"); ppBurst(b); sMatch(); G.right++; G.found = G.right; team().score++;
+    b.classList.add("burst"); ppBurst(b); sMatch(); G.right++; G.found = G.right; team().score++;
     ppAfter(false);
   } else {
     b.classList.add("bad"); sNo();

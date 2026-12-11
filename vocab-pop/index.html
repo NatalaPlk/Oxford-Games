@@ -148,6 +148,8 @@
   .lastbox p{margin:0 0 10px;font-size:18px;font-weight:700}
   .lastbox .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
   .lastbox input{flex:1;min-width:180px;max-width:340px;font:inherit;font-size:22px;font-weight:700;padding:10px 16px;border:2px solid var(--navy);border-radius:999px;color:var(--navy);background:#fff;outline:none}
+  .hintshow{margin:0 0 10px;font-family:var(--mono);font-weight:700;font-size:clamp(26px,5vw,40px);letter-spacing:.3em;color:var(--brand);text-transform:uppercase}
+  .lastbox .btn-plain{border:2px solid var(--navy)}
   .lastbox.shake{animation:shk .4s}
   @keyframes shk{20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
 
@@ -267,9 +269,11 @@
   <div class="board" id="board"></div>
   <div class="lastbox hidden" id="lastBox">
     <p>⭐ Last pair! Which word is hidden under the two glowing cards? <b>Type it!</b></p>
+    <div class="hintshow hidden" id="hintShow"></div>
     <div class="row">
       <input id="guess" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="type the word…">
       <button class="btn btn-red" id="guessBtn">Pop it! 🎈</button>
+      <button class="btn btn-plain" id="hintBtn" title="Shows the first letter">💡 Hint</button>
     </div>
   </div>
   <div class="msg" id="msg"></div>
@@ -328,7 +332,8 @@ const SIZES = [
   { id: "7x5", cols: 7, rows: 5, pairs: 17, star: true,  label: "7 × 5" },
 ];
 const sizeOf = id => SIZES.find(s => s.id === id) || SIZES[0];
-const LAST_POINTS = 1;               // points for guessing the last word
+const LAST_POINTS = 2;               // points for guessing the last word (with or without a hint)
+const HINT_COST = 1;                 // a team that asks for the hint pays this many points
 const cfg = Object.assign({ level: 1, mode: "memory", size: "4x4", teamCount: 2, names: ["", "", ""], mons: ["gobo", "blinky", "plum"], time: 30, sound: true, themes: [] }, store.cfg || {});
 if (!Array.isArray(cfg.themes)) cfg.themes = [];   // [] = all themes
 if (!SIZES.some(s => s.id === cfg.size)) cfg.size = "4x4";
@@ -466,11 +471,11 @@ function renderRules(){
         ["🃏", "Turn over two cards: a <b>picture</b> and a <b>word</b>. Match? <b>+1 point</b> and the cards stay face up. No match? They turn back and you try again."],
         ...star,
         ["🔀", "Next team, same cards: press <b>Go!</b> to start the turn. The teacher can <b>Remix</b> the cards that are still face down."],
-        ["🏁", `The <b>last pair</b> is a guess: <b>type the hidden word</b> (+${LAST_POINTS} point). Wrong? It's the next team's turn.`],
+        ["🏁", `The <b>last pair</b> is a guess: <b>type the hidden word</b> (+${LAST_POINTS} points). Stuck? A <b>💡 hint</b> shows the first letter, but costs ${HINT_COST} point. Wrong guess? It's the next team's turn.`],
       ] : [
         ["🃏", "Turn over two cards: a <b>picture</b> and a <b>word</b>. Match? The cards stay face up."],
         ...star,
-        ["🏁", "Find all the pairs. The <b>last pair</b> is a guess: <b>type the hidden word</b>."],
+        ["🏁", "Find all the pairs. The <b>last pair</b> is a guess: <b>type the hidden word</b>. A <b>💡 hint</b> shows the first letter."],
         ["🔢", "We count your tries. Fewer tries is better!"],
       ])
     : (teams ? [
@@ -719,8 +724,23 @@ function startLast(){
   G.lastIdx = { pic: p, word: w }; G.phase = "last"; G.busy = false;
   paintCard(p); paintCard(w);   // both stay covered
   $("remixBtn").classList.add("hidden");
+  G.hinted = false; $("hintShow").classList.add("hidden");
+  const hb = $("hintBtn"); hb.disabled = false; hb.textContent = teamsMode() ? `💡 Hint (−${HINT_COST} point)` : "💡 Hint";
   $("lastBox").classList.remove("hidden"); $("guess").value = ""; $("guess").focus({ preventScroll: true });
   paintScore(); say("");
+}
+// the hint: the first letter and one blank per other letter. The team that asks pays a point.
+function hint(){
+  if (!G || G.phase !== "last" || G.busy || G.pause || G.hinted) return;
+  G.hinted = true;
+  const key = G.cards[G.lastIdx.word].key.toUpperCase();
+  let first = true;
+  $("hintShow").textContent = [...key].map(ch => ch === " " ? "\u00a0\u00a0" : first ? (first = false, ch) : "_").join(" ");
+  $("hintShow").classList.remove("hidden");
+  $("hintBtn").disabled = true;
+  if (teamsMode()) { team().score -= HINT_COST; paintScore(); toast(`💡 Hint! −${HINT_COST} point for ${team().name}`, 1500); }
+  tone([660, 880], .09, "triangle");
+  $("guess").focus({ preventScroll: true });
 }
 function guess(){
   if (!G || G.phase !== "last" || G.busy || G.pause) return;
@@ -774,6 +794,7 @@ $("endBtn").onclick = () => { if (confirm("End the game now?")) finish(); };
 $("goBtn").onclick = go;
 document.addEventListener("keydown", e => { if (!$("turnOver").classList.contains("hidden") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(); } });
 $("guessBtn").onclick = guess;
+$("hintBtn").onclick = hint;
 $("guess").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); guess(); } });
 $("againBtn").onclick = startGame;
 $("setupBtn").onclick = () => { renderSetup(); show("setup"); };

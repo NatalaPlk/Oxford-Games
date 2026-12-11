@@ -165,8 +165,14 @@
   .bal .w{max-width:78%;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.92);border:2px solid var(--navy);font-family:var(--display);font-weight:900;text-transform:uppercase;color:var(--navy);line-height:1.05;font-size:var(--fs);text-align:center}
   .bal:hover .b{filter:brightness(1.08)}
   .sky.freeze .bal,.sky.freeze .bal .b{animation-play-state:paused}
-  .bal.pop .b{animation:popb .28s ease-out forwards}
-  @keyframes popb{to{transform:scale(1.6);opacity:0}}
+  /* the pop: five pictures one after the other, laid over the balloon (the frames are 1076 wide, the balloon in the first one 646) */
+  .bal .fx{position:absolute;left:-32.97%;top:calc(var(--bw) * -.1424);width:166.56%;display:none;pointer-events:none}
+  .bal .fx img{position:absolute;left:0;top:0;width:100%;height:auto;opacity:0}
+  .bal .fx img.on{opacity:1}
+  .bal .fx.fade{transition:opacity .35s ease-in,transform .35s ease-in;opacity:0;transform:translateY(14%)}
+  .bal.pop .fx{display:block}
+  .bal.pop .b{animation:none;transform:none}
+  .bal.pop .b>img,.bal.pop .w{visibility:hidden}
   .bal.bad .b{animation:deflate .7s ease-in forwards}
   @keyframes deflate{to{transform:scale(.45) rotate(35deg) translateY(60px);opacity:.25}}
   .bal.right .b img{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 10px #2e9e5b) drop-shadow(0 0 4px #2e9e5b)}
@@ -954,7 +960,7 @@ function ppNext(){
     const b = document.createElement("button"); b.type = "button"; b.className = "bal";
     const x = Math.max(bw / 2 + 4, Math.min(W - bw / 2 - 4, lanes[i] * W + (Math.random() - .5) * W * .06));
     b.style.cssText = `--x:${x}px;--bw:${bw}px;--ty:${BALLOONS[colors[i]] * 100}%;--d:${(secs * (.92 + Math.random() * .16)).toFixed(2)}s;--dl:${delays[i]}s;--fs:${Math.round(Math.min(bw * .17, bw * .6 / (Math.max(...o.w.split(" ").map(x => x.length)) * .7)))}px`;   // the longest word fits on one line
-    b.innerHTML = `<span class="b"><img src="img/balloon-${colors[i]}.webp?v=1" alt=""><span class="w"></span></span>`;
+    b.innerHTML = `<span class="b"><img src="img/balloon-${colors[i]}.webp?v=1" alt=""><span class="w"></span><span class="fx">${[1, 2, 3, 4, 5].map(n => `<img src="img/pop/${colors[i]}-${n}.webp?v=1" alt="">`).join("")}</span></span>`;
     b.querySelector(".w").textContent = o.w;
     b.querySelector(".b").style.animationDelay = (-Math.random() * 2.4).toFixed(2) + "s";
     b.onpointerdown = e => { e.preventDefault(); ppHit(b, o); };
@@ -974,12 +980,18 @@ function ppAfter(lost){
   if (!teamsMode() && G.lives <= 0) { G.phase = "ending"; return later(finish, 1700); }
   later(ppNext, lost ? 1600 : 950);
 }
+// the balloon bursts: frame 1, 2 ... 5, and the pieces fall away
+function ppBurst(b){
+  const fx = b.querySelector(".fx"), im = [...fx.children];
+  [0, 70, 150, 240, 340].forEach((t, k) => setTimeout(() => { im.forEach((x, j) => x.classList.toggle("on", j === k)); }, t));
+  setTimeout(() => fx.classList.add("fade"), 560);
+}
 function ppHit(b, o){
   if (!G || G.mode !== "picture" || G.busy || G.pause || G.phase !== "play" || !G.cur || G.cur.done) return;
   G.cur.done = true; G.busy = true; ppFreeze();
   if (o.ok) {
-    b.classList.add("pop"); sMatch(); G.right++; G.found = G.right; team().score++;
-    ppFeedback("Pop! ✔", "ok"); ppAfter(false);
+    b.classList.add("pop"); ppBurst(b); sMatch(); G.right++; G.found = G.right; team().score++;
+    ppAfter(false);
   } else {
     b.classList.add("bad"); sNo();
     const good = [...$("sky").children].find(x => x.dataset && x.dataset.ok); if (good) good.classList.add("right");

@@ -320,7 +320,8 @@ const LIVES = 5;   // picture game: lives per turn
 
 const SIZES = [4, 5, 6];            // memory board: 4x4, 5x5 (with the ⭐ card in the middle), 6x6
 const LAST_POINTS = 1;               // points for guessing the last word
-const cfg = Object.assign({ level: 1, mode: "memory", size: 4, teamCount: 2, names: ["", "", ""], mons: ["gobo", "blinky", "plum"], time: 30, sound: true, theme: "all" }, store.cfg || {});
+const cfg = Object.assign({ level: 1, mode: "memory", size: 4, teamCount: 2, names: ["", "", ""], mons: ["gobo", "blinky", "plum"], time: 30, sound: true, themes: [] }, store.cfg || {});
+if (!Array.isArray(cfg.themes)) cfg.themes = [];   // [] = all themes
 if (!SIZES.includes(cfg.size)) cfg.size = 4;
 cfg.mons = (cfg.mons || []).filter((t, i, a) => MONSTERS[t] && a.indexOf(t) === i);
 for (const t of MONSTER_ORDER) if (cfg.mons.length < 3 && !cfg.mons.includes(t)) cfg.mons.push(t);
@@ -330,16 +331,15 @@ const save = () => { store.cfg = cfg; saveStore(); };
 
 /* words: level 1 comes in themes; the other levels still use the sample list */
 const THEMES = { 1: typeof LEVEL1_THEMES !== "undefined" ? LEVEL1_THEMES : [] };
-function poolFor(level, theme){
+function poolFor(level, themes){
   const th = THEMES[level];
   if (!th || !th.length) return (VOCAB[level] || []).slice();
-  const t = th.find(x => x.id === theme);
-  if (t) return t.words.slice();
-  const seen = new Set(), all = [];                       // "all themes": every word once
-  th.forEach(x => x.words.forEach(w => { if (!seen.has(w.word)) { seen.add(w.word); all.push(w); } }));
+  const chosen = th.filter(x => (themes || []).includes(x.id));
+  const seen = new Set(), all = [];                       // chosen themes, or all of them; each word once
+  (chosen.length ? chosen : th).forEach(x => x.words.forEach(w => { if (!seen.has(w.word)) { seen.add(w.word); all.push(w); } }));
   return all;
 }
-const themeName = () => { const t = (THEMES[cfg.level] || []).find(x => x.id === cfg.theme); return t ? `${t.emoji} ${t.name}` : ""; };
+const themeName = () => { const t = (THEMES[cfg.level] || []).filter(x => cfg.themes.includes(x.id)); return !t.length ? "" : t.length === 1 ? `${t[0].emoji} ${t[0].name}` : `${t.length} themes`; };
 
 function optCard(o, on, onClick, top){
   const b = document.createElement("button");
@@ -362,20 +362,24 @@ function renderSetup(){
   // 02 theme (level 1 has themes)
   const themes = THEMES[cfg.level] || [];
   $("themePanel").classList.toggle("hidden", !themes.length);
-  if (themes.length && cfg.theme !== "all" && !themes.some(t => t.id === cfg.theme)) cfg.theme = "all";
+  cfg.themes = cfg.themes.filter(id => themes.some(t => t.id === id));
   const tc0 = $("themeChoices"); tc0.innerHTML = "";
   if (themes.length) {
-    [{ id: "all", emoji: "🎲", name: "All themes" }, ...themes].forEach(t => {
+    const mk = (t, on, fn) => {
       const el = document.createElement("button");
-      el.type = "button"; el.className = "chip" + (cfg.theme === t.id ? " on" : "");
-      el.innerHTML = `<span class="e">${t.emoji}</span>`; el.append(t.name);
-      el.onclick = () => { cfg.theme = t.id; save(); renderSetup(); };
-      tc0.appendChild(el);
-    });
-    const np = poolFor(cfg.level, cfg.theme).length;
-    $("themeHint").textContent = cfg.theme === "all" ? `Words from every theme mixed together (${np} words).` : `${np} words, all from this theme.`;
+      el.type = "button"; el.className = "chip" + (on ? " on" : "");
+      el.innerHTML = `<span class="e">${t.emoji}</span>`; el.append(t.name); el.onclick = fn; tc0.appendChild(el);
+    };
+    mk({ id: "all", emoji: "🎲", name: "All themes" }, !cfg.themes.length, () => { cfg.themes = []; save(); renderSetup(); });
+    themes.forEach(t => mk(t, cfg.themes.includes(t.id), () => {
+      cfg.themes = cfg.themes.includes(t.id) ? cfg.themes.filter(x => x !== t.id) : [...cfg.themes, t.id];
+      save(); renderSetup();
+    }));
+    const np = poolFor(cfg.level, cfg.themes).length;
+    $("themeHint").textContent = !cfg.themes.length ? `Words from every theme mixed together (${np} words). Tap one or more themes to choose.`
+      : `${cfg.themes.length} theme${cfg.themes.length > 1 ? "s" : ""} chosen: ${np} words. Tap a theme again to remove it.`;
   }
-  const poolN = poolFor(cfg.level, cfg.theme).length;
+  const poolN = poolFor(cfg.level, cfg.themes).length;
   const okSizes = SIZES.filter(n => Math.floor(n * n / 2) <= poolN);
   if (okSizes.length && !okSizes.includes(cfg.size)) cfg.size = okSizes[okSizes.length - 1];
 
@@ -550,7 +554,7 @@ function toast(text, ms = 1500){
 
 /* start */
 function startGame(){
-  const n = cfg.size, pairs = Math.floor(n * n / 2), pool = poolFor(cfg.level, cfg.theme);
+  const n = cfg.size, pairs = Math.floor(n * n / 2), pool = poolFor(cfg.level, cfg.themes);
   if (pool.length < pairs) { $("soon").textContent = `Level ${cfg.level} has ${pool.length} words so far, and a ${n}×${n} board needs ${pairs}.`; return; }
   $("soon").textContent = "";
   const cards = [];

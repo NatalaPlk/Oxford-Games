@@ -95,7 +95,7 @@
   .soon{text-align:center;color:var(--brand);font-weight:700;min-height:1.4em;margin:12px 0 0}
 
   /* ---------- game ---------- */
-  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
   .pill{font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;border:2px solid var(--navy);border-radius:999px;padding:6px 14px;background:var(--card)}
   .actions{display:flex;gap:8px;flex-wrap:wrap}
   .btn-plain{background:var(--card);color:var(--navy);text-decoration:none;display:inline-block}
@@ -110,19 +110,21 @@
   .ts b{font-family:var(--display);font-size:22px;color:var(--yellow)}
   .scorebar .stat{margin-left:auto;font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
   .scorebar .stat b{color:var(--yellow);font-size:16px}
-  .timer{display:flex;align-items:center;gap:12px;margin:14px 0 0}
+  .timer{display:flex;align-items:center;gap:12px;margin:8px 0 0}
   .timer b{font-family:var(--display);font-weight:900;font-size:26px;min-width:68px;text-align:center;border:2px solid var(--navy);border-radius:12px;padding:2px 10px;background:var(--card)}
   .timer .bar{flex:1;height:14px;border:2px solid var(--navy);border-radius:99px;background:var(--card);overflow:hidden}
   .timer .bar i{display:block;height:100%;width:100%;background:#2e9e5b;transition:width .2s linear,background .3s}
   .timer.low b{background:var(--brand);color:#fff}
   .timer.low .bar i{background:var(--brand)}
-  .turnline{margin:14px 0 0;font-size:20px;font-weight:700;text-align:center;min-height:36px}
+  .turnline{margin:4px 0 0;font-size:19px;font-weight:700;text-align:center;min-height:30px}
   .turnline .who{display:inline-block;background:var(--c);color:#fff;font-family:var(--display);font-weight:900;text-transform:uppercase;border-radius:10px;padding:1px 12px;font-size:22px;vertical-align:-2px}
-  .msg{text-align:center;min-height:1.5em;margin:6px 0 0;font-weight:700;color:var(--muted)}
+  .msg{text-align:center;min-height:1.5em;margin:2px 0 0;font-weight:700;color:var(--muted)}
   .msg.bad{color:var(--brand)} .msg.ok{color:var(--ok)}
 
-  .board{--cols:4;--rows:4;--lc:#ffd257;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:clamp(4px,1.2vw,12px);width:min(100%,1500px,max(420px,calc((100vh - 200px) * var(--cols) / var(--rows))));margin:12px auto}
+  .board{--cols:4;--rows:4;--lc:#ffd257;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:clamp(4px,1.2vw,12px);width:min(100%,1500px,max(420px,calc((100vh - 250px) * var(--cols) / var(--rows))));margin:6px auto}
   .card{position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:0;background:none;perspective:800px;container-type:inline-size;-webkit-tap-highlight-color:transparent}
+  .card{transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+  .card.up{transform:scale(1.25);z-index:5}   /* an open card puffs up like a balloon */
   .card .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .35s}
   .card.up .in,.card.matched .in{transform:rotateY(180deg)}
   .card .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--navy);border-radius:14%;display:grid;place-items:center;overflow:hidden}
@@ -248,7 +250,7 @@
 </section>
 
 <!-- ================= GAME ================= -->
-<section id="game" class="wrap hidden">
+<section id="game" class="wrap hidden" style="padding-top:10px;padding-bottom:14px">
   <div class="topbar">
     <span class="pill" id="gamePill">Vocab Pop!</span>
     <div class="actions">

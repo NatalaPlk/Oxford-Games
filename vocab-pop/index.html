@@ -125,7 +125,7 @@
   .card{position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:0;background:none;perspective:800px;container-type:inline-size;-webkit-tap-highlight-color:transparent}
   .card{transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
   .card{transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--z,1))}
-  .card.up{--z:1.75;z-index:5}   /* an open card puffs up like a balloon */
+  .card.up{--z:var(--zoom,1.75);z-index:5}   /* an open card puffs up like a balloon */
   .card .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .35s}
   .card.up .in,.card.matched .in{transform:rotateY(180deg)}
   .card .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--navy);border-radius:14%;display:grid;place-items:center;overflow:hidden}
@@ -584,8 +584,8 @@ function startGame(){
   cards.forEach(c => { c.state = "down"; c.by = -1; });
   const teams = [];
   for (let i = 0; i < cfg.teamCount; i++) teams.push({ name: (cfg.names[i] || "").trim() || MONSTERS[cfg.mons[i]].name, mon: cfg.mons[i], score: 0 });
-  G = { cols: z.cols, rows: z.rows, cards, teams, turn: 0, open: [], busy: false, pause: false, phase: "play", tries: 0, pairs, found: 0, lastIdx: null, solved: false };
-  clearTimers(); $("turnOver").classList.add("hidden"); buildBoard(); show("game"); layoutPad();
+  G = { baseCols: z.cols, baseRows: z.rows, cols: z.cols, rows: z.rows, cards, teams, turn: 0, open: [], busy: false, pause: false, phase: "play", tries: 0, pairs, found: 0, lastIdx: null, solved: false };
+  clearTimers(); $("turnOver").classList.add("hidden"); buildBoard(); show("game"); orient();
   $("lastBox").classList.add("hidden"); $("remixBtn").classList.remove("hidden");
   $("gamePill").textContent = `Vocab Pop! · ${LEVELS.find(l => l.id === cfg.level).name}` + (themeName() ? ` · ${themeName()}` : "");
   $("soundBtn").textContent = cfg.sound ? "🔊" : "🔇";
@@ -596,14 +596,14 @@ function startGame(){
 const isImg = p => /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(p || "");   // a ?v= cache tag after the name is fine
 function buildBoard(){
   const b = $("board"); b.innerHTML = "";
-  b.style.setProperty("--cols", G.cols); b.style.setProperty("--rows", G.rows); b.style.setProperty("--lc", LEVELS.find(l => l.id === cfg.level).c);
+  b.style.setProperty("--lc", LEVELS.find(l => l.id === cfg.level).c);
   G.cards.forEach((c, i) => {
     const el = document.createElement("button"); el.type = "button"; el.setAttribute("aria-label", "card " + (i + 1));
     el.innerHTML = '<span class="in"><span class="face back">?</span><span class="face front"></span></span>';
     el.onclick = () => flip(i);
     b.appendChild(el); fillFront(i); paintCard(i);
   });
-  layoutPad();
+  orient();
 }
 function fillFront(i){
   const c = G.cards[i], f = $("board").children[i].querySelector(".front");
@@ -624,14 +624,25 @@ function paintCard(i){
 }
 // open cards puff up, so the rows and columns around them step aside (the nearest rings move away and
 // shrink a little). Shifts depend on the row and the column separately, so the grid never overlaps itself.
+// phones are tall, so the board turns: wide boards (6 x 4, 7 x 5) become tall ones (4 x 6, 5 x 7) in portrait
+const zoomNow = () => innerWidth < 700 ? 1.4 : 1.75;                 // open cards puff up a bit less on small screens
+const pushNow = () => (zoomNow() - 1) / 2 + .125;                    // how far the cards around an open one step aside
+function orient(){
+  if (!G) return;
+  const lo = Math.min(G.baseCols, G.baseRows), hi = Math.max(G.baseCols, G.baseRows), portrait = innerWidth < innerHeight;
+  G.cols = portrait ? lo : hi; G.rows = portrait ? hi : lo;
+  const b = $("board");
+  b.style.setProperty("--cols", G.cols); b.style.setProperty("--rows", G.rows); b.style.setProperty("--zoom", zoomNow());
+  layoutPad(); spread();
+}
 // room around the board, so the cards pushed out by an open card stay on screen and don't cover the text above
 function layoutPad(){
   const b = $("board"), first = b.children[0];
   if (!first) return;
-  b.style.setProperty("--pad", Math.round(first.offsetWidth * .75 + 4) + "px");
+  b.style.setProperty("--pad", Math.round(first.offsetWidth * 1.5 * pushNow() + 4) + "px");
 }
-window.addEventListener("resize", () => { if (G) layoutPad(); });
-const SPREAD_MOVE = .5, SPREAD_SCALE = [1, .85, .92];
+window.addEventListener("resize", () => { if (G) orient(); });
+const SPREAD_SCALE = [1, .85, .92];
 function spread(){
   if (!G) return;
   const kids = $("board").children, cols = G.cols, open = [];
@@ -641,10 +652,10 @@ function spread(){
   const oc = [...new Set(open.map(i => i % cols))], or = [...new Set(open.map(i => Math.floor(i / cols)))];
   G.cards.forEach((c, j) => {
     const el = kids[j]; if (!el) return;
-    const w = el.offsetWidth, col = j % cols, row = Math.floor(j / cols), lim = (c.state === "up" ? .37 : .75) * w;   // an open card also grows .375 outward, so it may move less
+    const w = el.offsetWidth, col = j % cols, row = Math.floor(j / cols), lim = (c.state === "up" ? (zoomNow() - 1) / 2 : 1.5 * pushNow()) * w, S = pushNow();   // an open card also grows outward, so it may move less
     let dx = 0, dy = 0, z = 1;
-    oc.forEach(k => { if (k !== col) dx += Math.sign(col - k) * SPREAD_MOVE * w; });
-    or.forEach(k => { if (k !== row) dy += Math.sign(row - k) * SPREAD_MOVE * w; });
+    oc.forEach(k => { if (k !== col) dx += Math.sign(col - k) * S * w; });
+    or.forEach(k => { if (k !== row) dy += Math.sign(row - k) * S * w; });
     dx = Math.max(-lim, Math.min(lim, dx)); dy = Math.max(-lim, Math.min(lim, dy));
     if (c.state !== "up") open.forEach(i => {                  // the cards right around an open one also shrink a little
       const ring = Math.max(Math.abs(col - (i % cols)), Math.abs(row - Math.floor(i / cols)));

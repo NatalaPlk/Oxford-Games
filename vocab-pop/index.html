@@ -124,7 +124,7 @@
   .board{--cols:4;--rows:4;--lc:#ffd257;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:clamp(4px,1.2vw,12px);width:min(100%,1500px,max(420px,calc((100vh - 250px) * var(--cols) / var(--rows))));margin:6px auto}
   .card{position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:0;background:none;perspective:800px;container-type:inline-size;-webkit-tap-highlight-color:transparent}
   .card{transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
-  .card.up{transform:scale(1.25);z-index:5}   /* an open card puffs up like a balloon */
+  .card.up{transform:scale(1.5);z-index:5}   /* an open card puffs up like a balloon */
   .card .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .35s}
   .card.up .in,.card.matched .in{transform:rotateY(180deg)}
   .card .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--navy);border-radius:14%;display:grid;place-items:center;overflow:hidden}

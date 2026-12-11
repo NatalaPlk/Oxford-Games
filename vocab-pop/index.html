@@ -121,11 +121,11 @@
   .msg{text-align:center;min-height:1.5em;margin:2px 0 0;font-weight:700;color:var(--muted)}
   .msg.bad{color:var(--brand)} .msg.ok{color:var(--ok)}
 
-  .board{--cols:4;--rows:4;--lc:#ffd257;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:clamp(4px,1.2vw,12px);width:min(100%,1500px,max(420px,calc((100vh - 250px) * var(--cols) / var(--rows))));margin:6px auto}
+  .board{--cols:4;--rows:4;--lc:#ffd257;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:clamp(4px,1.2vw,12px);width:min(calc(100% - 2 * var(--pad,0px)),1500px,max(420px,calc((100vh - 250px) * var(--cols) / var(--rows))));margin:6px auto;padding:var(--pad,0px);box-sizing:content-box}
   .card{position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:0;background:none;perspective:800px;container-type:inline-size;-webkit-tap-highlight-color:transparent}
   .card{transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
   .card{transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--z,1))}
-  .card.up{--z:1.5;z-index:5}   /* an open card puffs up like a balloon */
+  .card.up{--z:1.75;z-index:5}   /* an open card puffs up like a balloon */
   .card .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .35s}
   .card.up .in,.card.matched .in{transform:rotateY(180deg)}
   .card .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--navy);border-radius:14%;display:grid;place-items:center;overflow:hidden}
@@ -580,7 +580,7 @@ function startGame(){
   const teams = [];
   for (let i = 0; i < cfg.teamCount; i++) teams.push({ name: (cfg.names[i] || "").trim() || MONSTERS[cfg.mons[i]].name, mon: cfg.mons[i], score: 0 });
   G = { cols: z.cols, rows: z.rows, cards, teams, turn: 0, open: [], busy: false, pause: false, phase: "play", tries: 0, pairs, found: 0, lastIdx: null, solved: false };
-  clearTimers(); $("turnOver").classList.add("hidden"); buildBoard(); show("game");
+  clearTimers(); $("turnOver").classList.add("hidden"); buildBoard(); show("game"); layoutPad();
   $("lastBox").classList.add("hidden"); $("remixBtn").classList.remove("hidden");
   $("gamePill").textContent = `Vocab Pop! · ${LEVELS.find(l => l.id === cfg.level).name}` + (themeName() ? ` · ${themeName()}` : "");
   $("soundBtn").textContent = cfg.sound ? "🔊" : "🔇";
@@ -598,6 +598,7 @@ function buildBoard(){
     el.onclick = () => flip(i);
     b.appendChild(el); fillFront(i); paintCard(i);
   });
+  layoutPad();
 }
 function fillFront(i){
   const c = G.cards[i], f = $("board").children[i].querySelector(".front");
@@ -618,7 +619,14 @@ function paintCard(i){
 }
 // open cards puff up, so the rows and columns around them step aside (the nearest rings move away and
 // shrink a little). Shifts depend on the row and the column separately, so the grid never overlaps itself.
-const SPREAD_MOVE = [0, .15, .08, .03], SPREAD_SCALE = [1, .85, .92, 1];
+const SPREAD_MOVE = [0, .5], SPREAD_SCALE = [1, .85, .92, 1];
+// room around the board, so the cards pushed out by an open card stay on screen and don't cover the text above
+function layoutPad(){
+  const b = $("board"), first = b.children[0];
+  if (!first) return;
+  b.style.setProperty("--pad", Math.round(first.offsetWidth * .5 + 4) + "px");
+}
+window.addEventListener("resize", () => { if (G) layoutPad(); });
 function spread(){
   if (!G) return;
   const kids = $("board").children, cols = G.cols, open = [];
@@ -633,8 +641,10 @@ function spread(){
         if (Math.max(ax, ay) === 1) { dx += Math.sign(ox) * .16 * w; dy += Math.sign(oy) * .16 * w; }
         return;
       }
-      if (ax <= 3) { const m = SPREAD_MOVE[ax] * w; if (ox > 0) px = Math.max(px, m); else if (ox < 0) nx = Math.max(nx, m); }
-      if (ay <= 3) { const m = SPREAD_MOVE[ay] * w; if (oy > 0) py = Math.max(py, m); else if (oy < 0) ny = Math.max(ny, m); }
+      // a row or column that holds an open card splits from it: everything on its far side moves by the same amount,
+      // so the cards stay in line and nothing piles up on top of its neighbours
+      if (ax > 0) { if (ox > 0) px = Math.max(px, SPREAD_MOVE[1] * w); else nx = Math.max(nx, SPREAD_MOVE[1] * w); }
+      if (ay > 0) { if (oy > 0) py = Math.max(py, SPREAD_MOVE[1] * w); else ny = Math.max(ny, SPREAD_MOVE[1] * w); }
       if (ax <= 2 && ay <= 2) z = Math.min(z, SPREAD_SCALE[Math.max(ax, ay)]);
     });
     dx += px - nx; dy += py - ny;

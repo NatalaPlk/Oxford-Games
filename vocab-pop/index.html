@@ -124,7 +124,8 @@
   .board{--cols:4;--rows:4;--lc:#ffd257;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:clamp(4px,1.2vw,12px);width:min(100%,1500px,max(420px,calc((100vh - 250px) * var(--cols) / var(--rows))));margin:6px auto}
   .card{position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:0;background:none;perspective:800px;container-type:inline-size;-webkit-tap-highlight-color:transparent}
   .card{transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
-  .card.up{transform:scale(1.5);z-index:5}   /* an open card puffs up like a balloon */
+  .card{transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--z,1))}
+  .card.up{--z:1.5;z-index:5}   /* an open card puffs up like a balloon */
   .card .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .35s}
   .card.up .in,.card.matched .in{transform:rotateY(180deg)}
   .card .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--navy);border-radius:14%;display:grid;place-items:center;overflow:hidden}
@@ -613,6 +614,33 @@ function paintCard(i){
   const lastPair = G.lastIdx && (i === G.lastIdx.pic || i === G.lastIdx.word) && c.state === "down";   // the last two cards stay covered and glow
   el.className = "card" + (c.state === "up" ? " up" : "") + (c.state === "matched" ? " matched" : "") + (c.state === "gone" ? " gone" : "") + (lastPair ? " hint" : "");
   el.style.setProperty("--c", c.by >= 0 ? MONSTERS[G.teams[c.by].mon].color : "#14a35a");
+  spread();
+}
+// open cards puff up, so the rows and columns around them step aside (the nearest rings move away and
+// shrink a little). Shifts depend on the row and the column separately, so the grid never overlaps itself.
+const SPREAD_MOVE = [0, .15, .08, .03], SPREAD_SCALE = [1, .85, .92, 1];
+function spread(){
+  if (!G) return;
+  const kids = $("board").children, cols = G.cols, open = [];
+  G.cards.forEach((c, i) => { if (c.state === "up") open.push(i); });
+  G.cards.forEach((c, j) => {
+    const el = kids[j]; if (!el) return;
+    const w = el.offsetWidth; let dx = 0, dy = 0, z = 1, px = 0, nx = 0, py = 0, ny = 0;   // strongest push in each direction (pushes from two open cards don't add up)
+    open.forEach(i => {
+      if (i === j) return;
+      const ox = (j % cols) - (i % cols), oy = Math.floor(j / cols) - Math.floor(i / cols), ax = Math.abs(ox), ay = Math.abs(oy);
+      if (c.state === "up") {                                   // two open cards side by side: push each other apart
+        if (Math.max(ax, ay) === 1) { dx += Math.sign(ox) * .16 * w; dy += Math.sign(oy) * .16 * w; }
+        return;
+      }
+      if (ax <= 3) { const m = SPREAD_MOVE[ax] * w; if (ox > 0) px = Math.max(px, m); else if (ox < 0) nx = Math.max(nx, m); }
+      if (ay <= 3) { const m = SPREAD_MOVE[ay] * w; if (oy > 0) py = Math.max(py, m); else if (oy < 0) ny = Math.max(ny, m); }
+      if (ax <= 2 && ay <= 2) z = Math.min(z, SPREAD_SCALE[Math.max(ax, ay)]);
+    });
+    dx += px - nx; dy += py - ny;
+    el.style.setProperty("--dx", dx.toFixed(1) + "px"); el.style.setProperty("--dy", dy.toFixed(1) + "px");
+    if (z < 1) el.style.setProperty("--z", z); else el.style.removeProperty("--z");
+  });
 }
 function closeOpen(){
   G.open.forEach(i => { if (G.cards[i].state === "up") G.cards[i].state = "down"; paintCard(i); });

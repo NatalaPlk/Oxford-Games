@@ -619,35 +619,32 @@ function paintCard(i){
 }
 // open cards puff up, so the rows and columns around them step aside (the nearest rings move away and
 // shrink a little). Shifts depend on the row and the column separately, so the grid never overlaps itself.
-const SPREAD_MOVE = [0, .5], SPREAD_SCALE = [1, .85, .92, 1];
 // room around the board, so the cards pushed out by an open card stay on screen and don't cover the text above
 function layoutPad(){
   const b = $("board"), first = b.children[0];
   if (!first) return;
-  b.style.setProperty("--pad", Math.round(first.offsetWidth * .5 + 4) + "px");
+  b.style.setProperty("--pad", Math.round(first.offsetWidth * .75 + 4) + "px");
 }
 window.addEventListener("resize", () => { if (G) layoutPad(); });
+const SPREAD_MOVE = .5, SPREAD_SCALE = [1, .85, .92];
 function spread(){
   if (!G) return;
   const kids = $("board").children, cols = G.cols, open = [];
   G.cards.forEach((c, i) => { if (c.state === "up") open.push(i); });
+  // every column / row that holds an open card pushes the others away from it. Pushes from different columns add up
+  // (so a column between two open ones gets pulled both ways and stays put, while the open ones move away from it)
+  const oc = [...new Set(open.map(i => i % cols))], or = [...new Set(open.map(i => Math.floor(i / cols)))];
   G.cards.forEach((c, j) => {
     const el = kids[j]; if (!el) return;
-    const w = el.offsetWidth; let dx = 0, dy = 0, z = 1, px = 0, nx = 0, py = 0, ny = 0;   // strongest push in each direction (pushes from two open cards don't add up)
-    open.forEach(i => {
-      if (i === j) return;
-      const ox = (j % cols) - (i % cols), oy = Math.floor(j / cols) - Math.floor(i / cols), ax = Math.abs(ox), ay = Math.abs(oy);
-      if (c.state === "up") {                                   // two open cards side by side: push each other apart
-        if (Math.max(ax, ay) === 1) { dx += Math.sign(ox) * .16 * w; dy += Math.sign(oy) * .16 * w; }
-        return;
-      }
-      // a row or column that holds an open card splits from it: everything on its far side moves by the same amount,
-      // so the cards stay in line and nothing piles up on top of its neighbours
-      if (ax > 0) { if (ox > 0) px = Math.max(px, SPREAD_MOVE[1] * w); else nx = Math.max(nx, SPREAD_MOVE[1] * w); }
-      if (ay > 0) { if (oy > 0) py = Math.max(py, SPREAD_MOVE[1] * w); else ny = Math.max(ny, SPREAD_MOVE[1] * w); }
-      if (ax <= 2 && ay <= 2) z = Math.min(z, SPREAD_SCALE[Math.max(ax, ay)]);
+    const w = el.offsetWidth, col = j % cols, row = Math.floor(j / cols), lim = (c.state === "up" ? .37 : .75) * w;   // an open card also grows .375 outward, so it may move less
+    let dx = 0, dy = 0, z = 1;
+    oc.forEach(k => { if (k !== col) dx += Math.sign(col - k) * SPREAD_MOVE * w; });
+    or.forEach(k => { if (k !== row) dy += Math.sign(row - k) * SPREAD_MOVE * w; });
+    dx = Math.max(-lim, Math.min(lim, dx)); dy = Math.max(-lim, Math.min(lim, dy));
+    if (c.state !== "up") open.forEach(i => {                  // the cards right around an open one also shrink a little
+      const ring = Math.max(Math.abs(col - (i % cols)), Math.abs(row - Math.floor(i / cols)));
+      if (ring >= 1 && ring <= 2) z = Math.min(z, SPREAD_SCALE[ring]);
     });
-    dx += px - nx; dy += py - ny;
     el.style.setProperty("--dx", dx.toFixed(1) + "px"); el.style.setProperty("--dy", dy.toFixed(1) + "px");
     if (z < 1) el.style.setProperty("--z", z); else el.style.removeProperty("--z");
   });

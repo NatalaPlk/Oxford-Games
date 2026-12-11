@@ -56,6 +56,8 @@
   .chip{background:var(--card);border:2px solid var(--navy);color:var(--navy);padding:10px 18px;border-radius:999px;font-weight:700;font-size:16px}
   .chip:hover{background:var(--cream)}
   .chip.on{background:var(--navy);color:#fff}
+  .chip:disabled{opacity:.35;cursor:not-allowed;background:var(--card)}
+  .chip .e{margin-right:6px}
   .hint{color:var(--muted);font-size:14px;margin-top:12px;line-height:1.5}
 
   /* big option cards: levels and game modes */
@@ -128,7 +130,7 @@
   .card:not(.up):not(.matched):hover .back{transform:translate(-2px,-2px)}
   .card .front{transform:rotateY(180deg);background:#fff}
   .card .front.pic span{font-size:56cqw;line-height:1}
-  .card .front.pic img{width:80%;height:80%;object-fit:contain}
+  .card .front.pic img{width:92%;height:92%;object-fit:contain;border-radius:10%}
   .card .front.word span{font-family:var(--display);font-weight:900;text-transform:uppercase;font-size:var(--fs,20cqw);text-align:center;line-height:1.05;padding:0 3%}
   .card .front.star{background:var(--yellow)}
   .card .front.star span{font-size:56cqw;line-height:1}
@@ -204,26 +206,32 @@
     <div class="cards" id="levelChoices"></div>
   </div>
 
+  <div class="panel" id="themePanel">
+    <p class="eyebrow">02 · Theme</p>
+    <div class="choices" id="themeChoices"></div>
+    <div class="hint" id="themeHint"></div>
+  </div>
+
   <div class="panel">
-    <p class="eyebrow">02 · Game</p>
+    <p class="eyebrow">03 · Game</p>
     <div class="cards" id="modeChoices"></div>
   </div>
 
   <div class="panel" id="sizePanel">
-    <p class="eyebrow">03 · Cards</p>
+    <p class="eyebrow">04 · Cards</p>
     <div class="choices" id="sizeChoices"></div>
     <div class="hint" id="sizeHint"></div>
   </div>
 
   <div class="panel">
-    <p class="eyebrow">04 · Players</p>
+    <p class="eyebrow">05 · Players</p>
     <div class="choices" id="teamCountChoices"></div>
     <div class="teams-edit" id="teamNames"></div>
     <div class="hint" id="teamHint"></div>
   </div>
 
   <div class="panel" id="timePanel">
-    <p class="eyebrow">05 · Time per turn</p>
+    <p class="eyebrow">06 · Time per turn</p>
     <div class="choices" id="timeChoices"></div>
     <div class="hint">Each team plays for this long, then it's the next team's turn.</div>
   </div>
@@ -289,6 +297,7 @@
 </div>
 
 <script src="../monster-rush/monsters.js"></script>
+<script src="level1.js"></script>
 <script src="data.js"></script>
 <script>
 const STORE_KEY = "vocab-pop-v1";
@@ -311,13 +320,26 @@ const LIVES = 5;   // picture game: lives per turn
 
 const SIZES = [4, 5, 6];            // memory board: 4x4, 5x5 (with the ⭐ card in the middle), 6x6
 const LAST_POINTS = 1;               // points for guessing the last word
-const cfg = Object.assign({ level: 1, mode: "memory", size: 4, teamCount: 2, names: ["", "", ""], mons: ["gobo", "blinky", "plum"], time: 30, sound: true }, store.cfg || {});
+const cfg = Object.assign({ level: 1, mode: "memory", size: 4, teamCount: 2, names: ["", "", ""], mons: ["gobo", "blinky", "plum"], time: 30, sound: true, theme: "all" }, store.cfg || {});
 if (!SIZES.includes(cfg.size)) cfg.size = 4;
 cfg.mons = (cfg.mons || []).filter((t, i, a) => MONSTERS[t] && a.indexOf(t) === i);
 for (const t of MONSTER_ORDER) if (cfg.mons.length < 3 && !cfg.mons.includes(t)) cfg.mons.push(t);
 if (!TIME_CHOICES.includes(cfg.time)) cfg.time = 30;
 if (![1, 2, 3].includes(cfg.teamCount)) cfg.teamCount = 2;
 const save = () => { store.cfg = cfg; saveStore(); };
+
+/* words: level 1 comes in themes; the other levels still use the sample list */
+const THEMES = { 1: typeof LEVEL1_THEMES !== "undefined" ? LEVEL1_THEMES : [] };
+function poolFor(level, theme){
+  const th = THEMES[level];
+  if (!th || !th.length) return (VOCAB[level] || []).slice();
+  const t = th.find(x => x.id === theme);
+  if (t) return t.words.slice();
+  const seen = new Set(), all = [];                       // "all themes": every word once
+  th.forEach(x => x.words.forEach(w => { if (!seen.has(w.word)) { seen.add(w.word); all.push(w); } }));
+  return all;
+}
+const themeName = () => { const t = (THEMES[cfg.level] || []).find(x => x.id === cfg.theme); return t ? `${t.emoji} ${t.name}` : ""; };
 
 function optCard(o, on, onClick, top){
   const b = document.createElement("button");
@@ -337,7 +359,27 @@ function renderSetup(){
     lv.appendChild(card);
   });
 
-  // 02 game mode
+  // 02 theme (level 1 has themes)
+  const themes = THEMES[cfg.level] || [];
+  $("themePanel").classList.toggle("hidden", !themes.length);
+  if (themes.length && cfg.theme !== "all" && !themes.some(t => t.id === cfg.theme)) cfg.theme = "all";
+  const tc0 = $("themeChoices"); tc0.innerHTML = "";
+  if (themes.length) {
+    [{ id: "all", emoji: "🎲", name: "All themes" }, ...themes].forEach(t => {
+      const el = document.createElement("button");
+      el.type = "button"; el.className = "chip" + (cfg.theme === t.id ? " on" : "");
+      el.innerHTML = `<span class="e">${t.emoji}</span>`; el.append(t.name);
+      el.onclick = () => { cfg.theme = t.id; save(); renderSetup(); };
+      tc0.appendChild(el);
+    });
+    const np = poolFor(cfg.level, cfg.theme).length;
+    $("themeHint").textContent = cfg.theme === "all" ? `Words from every theme mixed together (${np} words).` : `${np} words, all from this theme.`;
+  }
+  const poolN = poolFor(cfg.level, cfg.theme).length;
+  const okSizes = SIZES.filter(n => Math.floor(n * n / 2) <= poolN);
+  if (okSizes.length && !okSizes.includes(cfg.size)) cfg.size = okSizes[okSizes.length - 1];
+
+  // 03 game mode
   const md = $("modeChoices"); md.innerHTML = "";
   MODES.forEach(m => md.appendChild(optCard(m, cfg.mode === m.id, () => { cfg.mode = m.id; save(); renderSetup(); }, `<span class="ico">${m.ico}</span>`)));
 
@@ -347,6 +389,7 @@ function renderSetup(){
   SIZES.forEach(n => {
     const el = document.createElement("button");
     el.className = "chip" + (cfg.size === n ? " on" : ""); el.textContent = `${n} × ${n}`;
+    el.disabled = !okSizes.includes(n); el.title = el.disabled ? "This theme doesn't have enough words for this size" : "";
     el.onclick = () => { cfg.size = n; save(); renderSetup(); };
     sz.appendChild(el);
   });
@@ -507,7 +550,7 @@ function toast(text, ms = 1500){
 
 /* start */
 function startGame(){
-  const n = cfg.size, pairs = Math.floor(n * n / 2), pool = (VOCAB[cfg.level] || []).slice();
+  const n = cfg.size, pairs = Math.floor(n * n / 2), pool = poolFor(cfg.level, cfg.theme);
   if (pool.length < pairs) { $("soon").textContent = `Level ${cfg.level} has ${pool.length} words so far, and a ${n}×${n} board needs ${pairs}.`; return; }
   $("soon").textContent = "";
   const cards = [];
@@ -520,7 +563,7 @@ function startGame(){
   G = { n, cards, teams, turn: 0, open: [], busy: false, pause: false, phase: "play", tries: 0, pairs, found: 0, lastIdx: null, solved: false };
   clearTimers(); $("turnOver").classList.add("hidden"); buildBoard(); show("game");
   $("lastBox").classList.add("hidden"); $("remixBtn").classList.remove("hidden");
-  $("gamePill").textContent = `Vocab Pop! · ${LEVELS.find(l => l.id === cfg.level).name}`;
+  $("gamePill").textContent = `Vocab Pop! · ${LEVELS.find(l => l.id === cfg.level).name}` + (themeName() ? ` · ${themeName()}` : "");
   $("soundBtn").textContent = cfg.sound ? "🔊" : "🔇";
   resetTimer(); paintScore(); say("");
 }

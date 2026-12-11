@@ -121,7 +121,7 @@
   .msg{text-align:center;min-height:1.5em;margin:6px 0 0;font-weight:700;color:var(--muted)}
   .msg.bad{color:var(--brand)} .msg.ok{color:var(--ok)}
 
-  .board{--n:4;--lc:#ffd257;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:clamp(4px,1.2vw,12px);width:min(100%,max(300px,calc(100vh - 420px)));margin:12px auto}
+  .board{--n:4;--lc:#ffd257;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:clamp(4px,1.2vw,12px);width:min(100%,780px,max(480px,calc(100vh - 290px)));margin:12px auto}
   .card{position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:0;background:none;perspective:800px;container-type:inline-size;-webkit-tap-highlight-color:transparent}
   .card .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .35s}
   .card.up .in,.card.matched .in{transform:rotateY(180deg)}

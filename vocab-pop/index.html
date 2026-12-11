@@ -507,7 +507,13 @@ function tone(freqs, dur = .1, type = "sine", slide = 0, vol = .18){
   } catch (e) {}
 }
 const sFlip = () => tone([520], .06, "triangle", 1.3, .12);
-const sMatch = () => tone([523, 659, 784], .1, "triangle");
+// a right pair: the balloon pop sound (falls back to a little beep if the file can't play)
+const popSnd = new Audio("sounds/pop.mp3"); popSnd.preload = "auto";
+const sMatch = () => {
+  if (!cfg.sound) return;
+  try { const p = popSnd.cloneNode(); p.volume = .9; const r = p.play(); if (r && r.catch) r.catch(() => tone([523, 659, 784], .1, "triangle")); }
+  catch (e) { tone([523, 659, 784], .1, "triangle"); }
+};
 const sNo = () => tone([260, 200], .12, "square", 0, .1);
 const sOh = () => tone([440, 330, 220, 150], .14, "sawtooth", .8, .12);
 const sOver = () => tone([392, 330, 262], .13, "triangle", 0, .12);

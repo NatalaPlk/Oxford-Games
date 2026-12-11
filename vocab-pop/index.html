@@ -588,7 +588,7 @@ function startGame(){
 }
 
 /* board */
-const isImg = p => /\.(png|jpe?g|webp|gif|svg)$/i.test(p || "");
+const isImg = p => /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(p || "");   // a ?v= cache tag after the name is fine
 function buildBoard(){
   const b = $("board"); b.innerHTML = "";
   b.style.setProperty("--cols", G.cols); b.style.setProperty("--rows", G.rows); b.style.setProperty("--lc", LEVELS.find(l => l.id === cfg.level).c);

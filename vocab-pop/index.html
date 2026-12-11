@@ -148,6 +148,35 @@
   .lastbox p{margin:0 0 10px;font-size:18px;font-weight:700}
   .lastbox .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
   .lastbox input{flex:1;min-width:180px;max-width:340px;font:inherit;font-size:22px;font-weight:700;padding:10px 16px;border:2px solid var(--navy);border-radius:999px;color:var(--navy);background:#fff;outline:none}
+  /* Picture Pop: the picture, and a sky where three word balloons float up */
+  .pp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:18px;height:clamp(330px,calc(100vh - 270px),760px);max-width:1300px;margin:8px auto 0}
+  .pp-pic{position:relative;align-self:center;justify-self:center;height:100%;max-width:100%;aspect-ratio:1;background:#fff;border:3px solid var(--navy);border-radius:24px;box-shadow:6px 6px 0 var(--navy);display:grid;place-items:center;overflow:hidden}
+  .pp-pic img{width:94%;height:94%;object-fit:contain}
+  .pp-pic .emo{font-size:min(26vh,34vw);line-height:1}
+  .pp-pic.new{animation:picin .35s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes picin{from{transform:scale(.6) rotate(-6deg);opacity:0}}
+  .sky{position:relative;overflow:hidden;border:3px solid var(--navy);border-radius:24px;box-shadow:6px 6px 0 var(--navy);background:radial-gradient(ellipse 22% 9% at 20% 22%,#fff 60%,transparent 62%),radial-gradient(ellipse 16% 7% at 78% 40%,#fff 60%,transparent 62%),radial-gradient(ellipse 20% 8% at 40% 75%,rgba(255,255,255,.8) 60%,transparent 62%),linear-gradient(#8fd3ff,#dff3ff)}
+  .bal{position:absolute;top:100%;left:var(--x);width:var(--bw);margin-left:calc(var(--bw) / -2);padding:0;border:0;background:none;font:inherit;cursor:pointer;animation:rise var(--d) linear var(--dl) forwards;-webkit-tap-highlight-color:transparent}
+  @keyframes rise{to{top:calc(-1 * var(--bw) * 1.9)}}
+  .bal .b{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:.84;border-radius:50% 50% 47% 47% / 56% 56% 44% 44%;border:3px solid var(--navy);background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 7%,transparent 20%),var(--c);animation:sway 2.4s ease-in-out infinite alternate;transform-origin:50% 120%}
+  .bal .b::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-bottom:11px solid var(--navy);transform:rotate(180deg)}
+  .bal::after{content:"";display:block;width:2px;height:calc(var(--bw) * .55);margin:9px auto 0;background:var(--navy);opacity:.55}
+  @keyframes sway{from{transform:rotate(-6deg) translateX(-6px)}to{transform:rotate(6deg) translateX(6px)}}
+  .bal .w{max-width:92%;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.92);border:2px solid var(--navy);font-family:var(--display);font-weight:900;text-transform:uppercase;color:var(--navy);line-height:1.05;font-size:var(--fs);text-align:center}
+  .bal:hover .b{filter:brightness(1.08)}
+  .sky.freeze .bal,.sky.freeze .bal .b{animation-play-state:paused}
+  .bal.pop .b{animation:popb .28s ease-out forwards}
+  .bal.pop::after{opacity:0}
+  @keyframes popb{to{transform:scale(1.6);opacity:0}}
+  .bal.bad .b{animation:deflate .7s ease-in forwards}
+  @keyframes deflate{to{transform:scale(.45) rotate(35deg) translateY(60px);opacity:.25}}
+  .bal.right .b{box-shadow:0 0 0 6px #fff,0 0 0 11px #2e9e5b}
+  .ppfb{position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%) rotate(-3deg);pointer-events:none;background:var(--card);border:3px solid var(--navy);border-radius:18px;box-shadow:5px 5px 0 var(--navy);padding:10px 20px;font-family:var(--display);font-weight:900;font-size:clamp(22px,4vw,38px);text-transform:uppercase;text-align:center;white-space:nowrap}
+  .ppfb.ok{background:#2e9e5b;color:#fff} .ppfb.bad{background:var(--brand);color:#fff}
+  .ppfb small{display:block;font-family:var(--mono);font-size:.42em;letter-spacing:.12em;opacity:.9}
+  @media (max-aspect-ratio:1/1){
+    .pp{grid-template-columns:1fr;grid-template-rows:minmax(0,38%) minmax(0,1fr);gap:12px;height:max(440px,calc(100vh - 345px))}
+  }
   .hintshow{margin:0 0 10px;font-family:var(--mono);font-weight:700;font-size:clamp(26px,5vw,40px);letter-spacing:.3em;color:var(--brand);text-transform:uppercase}
   .lastbox .btn-plain{border:2px solid var(--navy)}
   .lastbox.shake{animation:shk .4s}
@@ -267,6 +296,10 @@
   <div class="timer hidden" id="timer"><b id="timerNum">30 s</b><span class="bar"><i id="timerBar"></i></span></div>
   <p class="turnline" id="turnline"></p>
   <div class="board" id="board"></div>
+  <div class="pp hidden" id="pp">
+    <div class="pp-pic" id="ppPic"></div>
+    <div class="sky" id="sky"></div>
+  </div>
   <div class="lastbox hidden" id="lastBox">
     <p>⭐ Last pair! Which word is hidden under the two glowing cards? <b>Type it!</b></p>
     <div class="hintshow hidden" id="hintShow"></div>
@@ -320,10 +353,14 @@ const LEVELS = [
 ];
 const MODES = [
   { id: "memory", ico: "🧠", name: "Memory", c: "#3ddc84", text: "Turn over two cards and find the pairs: a picture and its word." },
-  { id: "picture", ico: "🖼️", name: "Picture Pop", c: "#ff9a4d", text: "See the picture and choose the right word." },
+  { id: "picture", ico: "🖼️", name: "Picture Pop", c: "#ff9a4d", text: "See the picture and pop the balloon with the right word." },
 ];
 const TIME_CHOICES = [20, 30, 45, 60, 90];
-const LIVES = 5;   // picture game: lives per turn
+// Picture Pop
+const PP_ROUNDS = 3;                        // with teams: turns each team plays
+const PP_LIVES = 3;                         // solo: a wrong balloon, or all balloons flying away, costs a life
+const PP_SECS = { 1: 8, 2: 7, 3: 6 };       // seconds a balloon takes to float up, by level
+const BAL_COLORS = ["#ff5d73", "#ffd257", "#5ec8ff", "#3ddc84", "#ff9a4d", "#c08bff"];
 
 // memory boards: columns x rows. The 7×5 has a 😱 surprise card, so 34 cards = 17 pairs.
 const SIZES = [
@@ -479,14 +516,14 @@ function renderRules(){
         ["🔢", "We count your tries. Fewer tries is better!"],
       ])
     : (teams ? [
-        ["⏱", `Each team has <b>${t} seconds</b> per turn.`],
-        ["🖼️", "See the picture and choose the right word. Answer <b>as many cards as you can</b>."],
-        ["✌️", "You have <b>two tries</b> for each card. Wrong twice? You lose a life ❤️."],
-        ["❤️", `<b>${LIVES} lives</b> per turn. No lives left? The turn ends, even if there is time left.`],
+        ["⏱", `Each team has <b>${t} seconds</b> per turn, and plays <b>${PP_ROUNDS} turns</b>.`],
+        ["🖼️", "Look at the picture. <b>Three balloons</b> float up, each with a word."],
+        ["🎈", "Pop the balloon with the <b>right word</b>: <b>+1 point</b>. Careful! One word is a <b>similar word</b> and one has a <b>spelling mistake</b>."],
+        ["➡️", "Wrong balloon, or too slow? No point, and a <b>new picture</b> comes."],
       ] : [
-        ["🖼️", "See the picture and choose the right word. Answer <b>as many cards as you can</b>."],
-        ["✌️", "You have <b>two tries</b> for each card. Wrong twice? You lose a life ❤️."],
-        ["❤️", `<b>${LIVES} lives</b>. The game ends when you have no lives left.`],
+        ["🖼️", "Look at the picture. <b>Three balloons</b> float up, each with a word."],
+        ["🎈", "Pop the balloon with the <b>right word</b>: <b>+1 point</b>. One word is a <b>similar word</b> and one has a <b>spelling mistake</b>."],
+        ["❤️", `You have <b>${PP_LIVES} lives</b>. A wrong balloon, or balloons that fly away, cost a life.`],
       ]);
   $("rules").innerHTML = R.map(([i, txt]) => `<li><span>${i}</span><div>${txt}</div></li>`).join("");
 }
@@ -547,7 +584,13 @@ setInterval(() => {
   if (T.left <= 0) timeUp();
 }, 200);
 function timeUp(){
-  const t = team(); clearTimers(); closeOpen(); G.busy = false;
+  const t = team(); clearTimers();
+  if (G.mode === "picture") {
+    ppFreeze(); G.busy = false; G.turnsDone++;
+    if (G.turnsDone >= G.teams.length * PP_ROUNDS) { G.phase = "ending"; toast(`⏰ Time's up for ${t.name}!`, 1400); return later(finish, 1500); }   // "ending" stops the clock
+    return passTurn(`⏰ Time's up for ${t.name}!`);
+  }
+  closeOpen(); G.busy = false;
   passTurn(`⏰ Time's up for ${t.name}!`);
 }
 // the turn changes: "End of turn!" and the next team starts when it presses Go! (the clock waits)
@@ -563,6 +606,7 @@ function passTurn(why){
 function go(){
   if (!G || !G.pause) return;
   G.pause = false; $("turnOver").classList.add("hidden"); resetTimer(); say(""); tone([660, 880], .08, "triangle");
+  if (G.mode === "picture") { G.busy = false; ppNext(); }
 }
 
 /* messages */
@@ -574,6 +618,7 @@ function toast(text, ms = 1500){
 
 /* start */
 function startGame(){
+  if (cfg.mode === "picture") return startPicture();
   const z = sizeOf(cfg.size), pairs = z.pairs, pool = poolFor(cfg.level, cfg.themes);
   if (pool.length < pairs) { $("soon").textContent = `Level ${cfg.level} has ${pool.length} words so far, and a ${z.label} board needs ${pairs}.`; return; }
   $("soon").textContent = "";
@@ -584,7 +629,8 @@ function startGame(){
   cards.forEach(c => { c.state = "down"; c.by = -1; });
   const teams = [];
   for (let i = 0; i < cfg.teamCount; i++) teams.push({ name: (cfg.names[i] || "").trim() || MONSTERS[cfg.mons[i]].name, mon: cfg.mons[i], score: 0 });
-  G = { baseCols: z.cols, baseRows: z.rows, cols: z.cols, rows: z.rows, cards, teams, turn: 0, open: [], busy: false, pause: false, phase: "play", tries: 0, pairs, found: 0, lastIdx: null, solved: false };
+  $("pp").classList.add("hidden"); $("board").classList.remove("hidden");
+  G = { mode: "memory", baseCols: z.cols, baseRows: z.rows, cols: z.cols, rows: z.rows, cards, teams, turn: 0, open: [], busy: false, pause: false, phase: "play", tries: 0, pairs, found: 0, lastIdx: null, solved: false };
   clearTimers(); $("turnOver").classList.add("hidden"); buildBoard(); show("game"); orient();
   $("lastBox").classList.add("hidden"); $("remixBtn").classList.remove("hidden");
   $("gamePill").textContent = `Vocab Pop! · ${LEVELS.find(l => l.id === cfg.level).name}` + (themeName() ? ` · ${themeName()}` : "");
@@ -628,7 +674,7 @@ function paintCard(i){
 const zoomNow = () => innerWidth < 700 ? 1.4 : 1.75;                 // open cards puff up a bit less on small screens
 const pushNow = () => (zoomNow() - 1) / 2 + .125;                    // how far the cards around an open one step aside
 function orient(){
-  if (!G) return;
+  if (!G || G.mode !== "memory") return;
   const lo = Math.min(G.baseCols, G.baseRows), hi = Math.max(G.baseCols, G.baseRows), portrait = innerWidth < innerHeight;
   G.cols = portrait ? lo : hi; G.rows = portrait ? hi : lo;
   const b = $("board");
@@ -673,6 +719,7 @@ function closeOpen(){
 /* score bar and turn line */
 function paintScore(){
   const sb = $("scorebar"); sb.innerHTML = "";
+  if (G.mode === "picture") return ppScore(sb);
   if (teamsMode()) {
     sb.insertAdjacentHTML("beforeend", '<span class="lab">POINTS</span>');
     G.teams.forEach((t, i) => {
@@ -772,17 +819,197 @@ function guess(){
   }
 }
 
+/* ================= GAME: PICTURE POP ================= */
+// Spanish speakers' false friends: the picture shows the first word, the balloon says the second
+const FALSE_FRIENDS = {
+  library: "bookshop", parents: "relatives", bank: "bench", shop: "tent", long: "large", school: "college", reading: "lecture",
+  bored: "boring", excited: "exciting", scared: "scary", tired: "tiring", interested: "interesting", confused: "confusing",
+  surprised: "surprising", worried: "worrying", relaxed: "relaxing", foot: "pie", bread: "pan", bedroom: "dormitory",
+  remember: "record", look: "mirror", answer: "contest", wait: "hope", cousin: "prime", eraser: "gum", "living room": "salon",
+  floor: "soil", wardrobe: "armour", sweater: "jersey", boots: "boats", weather: "time", storm: "torment", ticket: "billet",
+  team: "equipment", doctor: "medic", sea: "mare", morning: "tomorrow", tomorrow: "morning", afternoon: "late", cards: "letters",
+  big: "grand", running: "career", make: "realize",
+};
+// words that mean nearly the same: never put them together on balloons
+const SAME = [["hat", "cap"], ["scared", "afraid"], ["sleepy", "tired"], ["coat", "jacket"], ["trainers", "shoes"], ["hot", "warm"], ["cold", "cool"],
+  ["shop", "supermarket", "market"], ["sea", "ocean"], ["rock", "stone"], ["sweater", "hoodie"], ["jeans", "trousers"], ["lorry", "van"], ["boat", "ship"],
+  ["laptop", "computer", "tablet"], ["look", "see", "watch"], ["small", "short"], ["big", "tall"], ["child", "children", "boy", "girl", "son", "daughter", "baby"],
+  ["man", "person", "father", "uncle", "grandfather"], ["woman", "person", "mother", "aunt", "grandmother"], ["people", "children", "family", "person"],
+  ["fast", "quickly"], ["slow", "slowly"], ["plant", "flower", "tree", "leaf", "grass"], ["photo", "camera", "taking photos"], ["storm", "thunder", "lightning"],
+  ["cinema", "theatre"], ["near", "next to"], ["below", "under"], ["finish", "close"], ["house", "flat"], ["calm", "relaxed"], ["sun", "sunny"],
+  ["earth", "environment"], ["parents", "mother", "father", "family"], ["grandparents", "grandmother", "grandfather"], ["bike", "bicycle", "cycling"],
+  ["walk", "run", "running"], ["shower", "bathroom"], ["toilet", "bathroom"], ["recycle", "environment"], ["pollution", "environment"], ["lake", "river", "sea"],
+  ["ice", "snow", "cold"], ["happy", "excited"], ["afraid", "nervous", "worried"], ["take", "bring", "carry"], ["make", "do"], ["eat", "cook"], ["drink", "water"]];
+const isSame = (a, b) => SAME.some(g => g.includes(a) && g.includes(b));
+function lev(a, b){
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+// a real word that looks or sounds like the answer
+function similarWord(word, all){
+  const q = word.endsWith("?");
+  const c = all.filter(x => x !== word && x.endsWith("?") === q && !x.includes(word) && !word.includes(x) && !isSame(word, x))
+    .map(x => { let d = lev(word, x) / Math.max(word.length, x.length);
+      if (x[0] === word[0]) d -= .15; if (Math.abs(x.length - word.length) <= 1) d -= .05; if (x.slice(-2) === word.slice(-2)) d -= .05; return [x, d]; })
+    .sort((a, b) => a[1] - b[1]);
+  return c.length ? pick(c.slice(0, 3))[0] : null;
+}
+// the answer with a typical spelling mistake (many are the ones Spanish speakers make)
+const SPELL = [
+  t => /^s[cptklmnqw]/.test(t) ? "e" + t : null,                   // school -> eschool
+  t => /(.)\1/.test(t) ? t.replace(/(.)\1/, "$1") : null,          // apple -> aple
+  t => { const m = [...t.matchAll(/[aeiou]([bdfglmnprst])(?=[aeiouy])/g)]; if (!m.length) return null; const k = pick(m); return t.slice(0, k.index + 2) + k[1] + t.slice(k.index + 2); },   // tomato -> tommato
+  t => t.includes("ee") ? t.replace("ee", "i") : null,
+  t => t.includes("ea") ? t.replace("ea", "ee") : null,
+  t => t.includes("oo") ? t.replace("oo", "u") : null,
+  t => /^(kn|wr)/.test(t) ? t.slice(1) : null,
+  t => /^wh/.test(t) ? "w" + t.slice(2) : null,
+  t => t.includes("ph") ? t.replace("ph", "f") : null,
+  t => t.includes("th") ? t.replace("th", pick(["t", "d"])) : null,
+  t => t.includes("ck") ? t.replace("ck", "k") : null,
+  t => /c[aou]/.test(t) ? t.replace(/c([aou])/, "k$1") : null,
+  t => t.includes("igh") ? t.replace("igh", "i") : null,
+  t => /[^aeiou]y$/.test(t) && t.length > 3 ? t.slice(0, -1) + "i" : null,
+  t => t.includes("ie") ? t.replace("ie", "ei") : t.includes("ei") ? t.replace("ei", "ie") : null,
+  t => /[^aeiou]le$/.test(t) ? t.slice(0, -2) + "el" : null,
+  t => /er$/.test(t) && t.length > 4 ? t.slice(0, -2) + pick(["ar", "or"]) : null,
+  t => t.includes("tion") ? t.replace("tion", "sion") : null,
+  t => t.includes("qu") ? t.replace("qu", "cu") : null,
+  t => /^h[aeiou]/.test(t) ? t.slice(1) : null,                    // house -> ouse
+  t => t.includes("v") ? t.replace("v", "b") : t.includes("b") ? t.replace("b", "v") : null,
+  t => /[^aeiou]e$/.test(t) && t.length > 3 ? t.slice(0, -1) : null,   // orange -> orang
+  t => { const sw = { a: "e", e: pick(["a", "i"]), i: "e", o: "u", u: "o" }, v = [...t].map((ch, i) => i && sw[ch] ? i : -1).filter(i => i > 0); if (!v.length) return null; const i = pick(v); return t.slice(0, i) + sw[t[i]] + t.slice(i + 1); },
+];
+// a typo must never turn into a rude word in front of the class
+const RUDE = /\b(sucks?|shit|piss|fuck|dick|cock|cum|tits?|ass|arse|crap|damn|hell|sex|sexy|fart|bum|butt|poo|pee|porn|knob|nob|wank|bitch|slut|hoe|gay|fag|kill|dead|die|nig\w*|nazi|cunt|twat|prick|puta|puto|polla|coño|mierda|culo|caca|pis)\b/;
+function misspell(word, real){
+  const q = word.endsWith("?"), base = q ? word.slice(0, -1) : word, parts = base.split(" ");
+  let k = 0; parts.forEach((x, i) => { if (x.length > parts[k].length) k = i; });
+  const t = parts[k], out = new Set();
+  SPELL.forEach(f => { const r = f(t); if (r && r !== t && r.length > 1) out.add(r); });
+  const ok = [...out].map(r => { const p = parts.slice(); p[k] = r; return p.join(" ") + (q ? "?" : ""); }).filter(r => !real.has(r) && !RUDE.test(r));
+  if (ok.length) return pick(ok);
+  const i = Math.max(1, Math.floor(t.length / 2) - 1);              // last resort: swap two letters
+  const p = parts.slice(); p[k] = t.slice(0, i) + t[i + 1] + t[i] + t.slice(i + 2); return p.join(" ") + (q ? "?" : "");
+}
+function ppChoices(word){
+  const all = [...new Set(poolFor(cfg.level, []).map(w => w.word))], real = new Set(all);
+  const ff = FALSE_FRIENDS[word];
+  let near = ff && Math.random() < .6 ? ff : similarWord(word, all) || ff;
+  let typo = misspell(word, real);
+  if (!near || near === typo) near = misspell(word, new Set([...real, typo]));
+  return shuffle([{ w: word, ok: true }, { w: near, ok: false }, { w: typo, ok: false }]);
+}
+
+function startPicture(){
+  const pool = poolFor(cfg.level, cfg.themes);
+  if (!pool.length) { $("soon").textContent = "There are no words for this level yet."; return; }
+  $("soon").textContent = "";
+  const teams = [];
+  for (let i = 0; i < cfg.teamCount; i++) teams.push({ name: (cfg.names[i] || "").trim() || MONSTERS[cfg.mons[i]].name, mon: cfg.mons[i], score: 0 });
+  G = { mode: "picture", teams, turn: 0, busy: false, pause: false, phase: "play", deck: shuffle(pool.slice()), di: 0, right: 0, shown: 0, found: 0, lives: PP_LIVES, turnsDone: 0, cur: null, open: [] };
+  clearTimers(); $("turnOver").classList.add("hidden");
+  $("board").classList.add("hidden"); $("lastBox").classList.add("hidden"); $("remixBtn").classList.add("hidden"); $("pp").classList.remove("hidden");
+  show("game");
+  $("gamePill").textContent = `Picture Pop! · ${LEVELS.find(l => l.id === cfg.level).name}` + (themeName() ? ` · ${themeName()}` : "");
+  $("soundBtn").textContent = cfg.sound ? "🔊" : "🔇";
+  resetTimer(); paintScore(); say("");
+  ppNext();
+}
+function ppScore(sb){
+  const solo = !teamsMode();
+  if (!solo) {
+    sb.insertAdjacentHTML("beforeend", '<span class="lab">POINTS</span>');
+    G.teams.forEach((t, i) => {
+      const ts = document.createElement("span"); ts.className = "ts" + (i === G.turn && G.phase !== "over" ? " now" : ""); ts.style.setProperty("--c", MONSTERS[t.mon].color);
+      ts.innerHTML = `<span class="face"><img src="${MONSTER_DIR}${MONSTERS[t.mon].img}.png" alt=""></span><span class="nm"></span><b>${t.score}</b>`;
+      ts.querySelector(".nm").textContent = t.name; sb.appendChild(ts);
+    });
+    const round = Math.min(PP_ROUNDS, Math.floor(G.turnsDone / G.teams.length) + 1);
+    sb.insertAdjacentHTML("beforeend", `<span class="stat">ROUND <b>${round}/${PP_ROUNDS}</b></span>`);
+  } else {
+    sb.insertAdjacentHTML("beforeend", `<span class="lab"></span><span class="stat" style="margin-left:0">POINTS <b>${G.right}</b> · LIVES <b>${"❤️".repeat(Math.max(0, G.lives))}${"🤍".repeat(PP_LIVES - Math.max(0, G.lives))}</b></span>`);
+    sb.querySelector(".lab").textContent = G.teams[0].name.toUpperCase();
+  }
+  const tl = $("turnline");
+  if (G.phase === "over") tl.textContent = "";
+  else if (!solo) { tl.innerHTML = '<span class="who"></span> pop the right word!'; const w = tl.querySelector(".who"); w.textContent = team().name; w.style.setProperty("--c", MONSTERS[team().mon].color); }
+  else tl.textContent = "Pop the balloon with the right word!";
+}
+function ppFreeze(){ $("sky").classList.add("freeze"); }
+function ppNext(){
+  if (!G || G.mode !== "picture" || G.phase !== "play" || G.pause) return;
+  if (G.di >= G.deck.length) { const last = G.deck[G.deck.length - 1]; G.deck = shuffle(G.deck.slice()); if (G.deck.length > 1 && G.deck[0] === last) G.deck.push(G.deck.shift()); G.di = 0; }
+  const w = G.deck[G.di++], opts = ppChoices(w.word);
+  G.cur = { w, done: false, gone: 0 }; G.shown++; G.busy = false;
+  const pic = $("ppPic"); pic.classList.remove("new"); void pic.offsetWidth; pic.classList.add("new");
+  pic.innerHTML = isImg(w.pic) ? `<img src="${w.pic}" alt="">` : `<span class="emo">${w.pic}</span>`;
+  const sky = $("sky"); sky.innerHTML = ""; sky.classList.remove("freeze");
+  const W = sky.clientWidth, bw = Math.round(Math.max(96, Math.min(190, W / 3.4))), secs = PP_SECS[cfg.level] || 8;
+  const lanes = shuffle([1 / 6, 1 / 2, 5 / 6]), colors = shuffle(BAL_COLORS.slice()), delays = shuffle([0, .5, 1.1]);
+  opts.forEach((o, i) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "bal";
+    const x = Math.max(bw / 2 + 4, Math.min(W - bw / 2 - 4, lanes[i] * W + (Math.random() - .5) * W * .06));
+    b.style.cssText = `--x:${x}px;--bw:${bw}px;--c:${colors[i]};--d:${(secs * (.92 + Math.random() * .16)).toFixed(2)}s;--dl:${delays[i]}s;--fs:${Math.round(Math.min(bw * .2, bw * .78 / (Math.max(...o.w.split(" ").map(x => x.length)) * .7)))}px`;   // the longest word fits on one line
+    b.innerHTML = '<span class="b"><span class="w"></span></span>';
+    b.querySelector(".w").textContent = o.w;
+    b.querySelector(".b").style.animationDelay = (-Math.random() * 2.4).toFixed(2) + "s";
+    b.onpointerdown = e => { e.preventDefault(); ppHit(b, o); };
+    b.addEventListener("animationend", e => { if (e.target === b && e.animationName === "rise" && G.cur && !G.cur.done && ++G.cur.gone === 3) ppMiss(); });
+    b.dataset.ok = o.ok ? "1" : "";
+    sky.appendChild(b);
+  });
+}
+function ppFeedback(text, kind, sub){
+  const f = document.createElement("div"); f.className = "ppfb " + kind; f.textContent = text;
+  if (sub) { const s = document.createElement("small"); s.textContent = sub; f.appendChild(s); }
+  $("sky").appendChild(f);
+}
+function ppAfter(lost){
+  if (lost && !teamsMode()) { G.lives--; }
+  paintScore();
+  if (!teamsMode() && G.lives <= 0) { G.phase = "ending"; return later(finish, 1700); }
+  later(ppNext, lost ? 1600 : 950);
+}
+function ppHit(b, o){
+  if (!G || G.mode !== "picture" || G.busy || G.pause || G.phase !== "play" || !G.cur || G.cur.done) return;
+  G.cur.done = true; G.busy = true; ppFreeze();
+  if (o.ok) {
+    b.classList.add("pop"); sMatch(); G.right++; G.found = G.right; team().score++;
+    ppFeedback("Pop! ✔", "ok"); ppAfter(false);
+  } else {
+    b.classList.add("bad"); sNo();
+    const good = [...$("sky").children].find(x => x.dataset && x.dataset.ok); if (good) good.classList.add("right");
+    ppFeedback("✘ Oops!", "bad", "It's " + G.cur.w.word.toUpperCase()); ppAfter(true);
+  }
+}
+function ppMiss(){
+  if (!G || G.mode !== "picture" || G.pause || G.cur.done) return;
+  G.cur.done = true; G.busy = true; sNo();
+  ppFeedback("Too slow!", "bad", "It's " + G.cur.w.word.toUpperCase()); ppAfter(true);
+}
+
 /* the end */
 function finish(){
+  if (G.mode === "picture") ppFreeze();
   clearTimers(); G.phase = "over"; G.busy = false; G.pause = false; $("turnOver").classList.add("hidden"); paintScore();
   const solo = G.teams.length === 1;
   const order = G.teams.map((t, i) => ({ t, i })).sort((a, b) => b.t.score - a.t.score);
   order.forEach((o, k) => { o.place = k && order[k - 1].t.score === o.t.score ? order[k - 1].place : k; });
   const winners = order.filter(o => o.place === 0);
+  if (G.mode === "picture") {
+    $("endTitle").textContent = solo ? (G.right ? `${G.right} right!` : "Game over!") : (order[0].t.score === 0 ? "Game over!" : winners.length > 1 ? "It's a tie!" : winners[0].t.name + " wins!");
+    $("endSub").textContent = `${G.right} of ${G.shown} ${G.shown === 1 ? "picture" : "pictures"} right.`;
+  } else {
   $("endTitle").textContent = solo ? (G.solved ? "All pairs found!" : "Game over!") : (G.found === 0 ? "Game over!" : winners.length > 1 ? "It's a tie!" : winners[0].t.name + " wins!");
   $("endSub").textContent = solo
     ? `${G.found} of ${G.pairs} pairs in ${G.tries} ${G.tries === 1 ? "try" : "tries"}.`
     : `${G.found} of ${G.pairs} pairs found${G.solved ? ", and the last word was guessed!" : "."}`;
+  }
   const pod = $("podium"); pod.innerHTML = "";
   const slots = order.length === 2 ? [1, 0] : order.length === 3 ? [1, 0, 2] : [0];
   slots.forEach(k => {
@@ -796,7 +1023,6 @@ function finish(){
 
 /* events */
 $("startBtn").onclick = () => {
-  if (cfg.mode === "picture") { $("soon").textContent = "Picture Pop is coming soon. Try Memory!"; return; }
   startGame();
 };
 $("remixBtn").onclick = remix;

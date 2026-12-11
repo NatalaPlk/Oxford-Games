@@ -1822,79 +1822,79 @@ const LEVEL1_THEMES = [
   "words": [
    {
     "word": "monday",
-    "pic": "img/l1/monday.webp"
+    "pic": "img/l1/monday.webp?v=2"
    },
    {
     "word": "tuesday",
-    "pic": "img/l1/tuesday.webp"
+    "pic": "img/l1/tuesday.webp?v=2"
    },
    {
     "word": "wednesday",
-    "pic": "img/l1/wednesday.webp"
+    "pic": "img/l1/wednesday.webp?v=2"
    },
    {
     "word": "thursday",
-    "pic": "img/l1/thursday.webp"
+    "pic": "img/l1/thursday.webp?v=2"
    },
    {
     "word": "friday",
-    "pic": "img/l1/friday.webp"
+    "pic": "img/l1/friday.webp?v=2"
    },
    {
     "word": "saturday",
-    "pic": "img/l1/saturday.webp"
+    "pic": "img/l1/saturday.webp?v=2"
    },
    {
     "word": "sunday",
-    "pic": "img/l1/sunday.webp"
+    "pic": "img/l1/sunday.webp?v=2"
    },
    {
     "word": "january",
-    "pic": "img/l1/january.webp"
+    "pic": "img/l1/january.webp?v=2"
    },
    {
     "word": "february",
-    "pic": "img/l1/february.webp"
+    "pic": "img/l1/february.webp?v=2"
    },
    {
     "word": "march",
-    "pic": "img/l1/march.webp"
+    "pic": "img/l1/march.webp?v=2"
    },
    {
     "word": "april",
-    "pic": "img/l1/april.webp"
+    "pic": "img/l1/april.webp?v=2"
    },
    {
     "word": "may",
-    "pic": "img/l1/may.webp"
+    "pic": "img/l1/may.webp?v=2"
    },
    {
     "word": "june",
-    "pic": "img/l1/june.webp"
+    "pic": "img/l1/june.webp?v=2"
    },
    {
     "word": "july",
-    "pic": "img/l1/july.webp"
+    "pic": "img/l1/july.webp?v=2"
    },
    {
     "word": "august",
-    "pic": "img/l1/august.webp"
+    "pic": "img/l1/august.webp?v=2"
    },
    {
     "word": "september",
-    "pic": "img/l1/september.webp"
+    "pic": "img/l1/september.webp?v=2"
    },
    {
     "word": "october",
-    "pic": "img/l1/october.webp"
+    "pic": "img/l1/october.webp?v=2"
    },
    {
     "word": "november",
-    "pic": "img/l1/november.webp"
+    "pic": "img/l1/november.webp?v=2"
    },
    {
     "word": "december",
-    "pic": "img/l1/december.webp"
+    "pic": "img/l1/december.webp?v=2"
    },
    {
     "word": "morning",

@@ -121,7 +121,7 @@
   .msg{text-align:center;min-height:1.5em;margin:6px 0 0;font-weight:700;color:var(--muted)}
   .msg.bad{color:var(--brand)} .msg.ok{color:var(--ok)}
 
-  .board{--n:4;--lc:#ffd257;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:clamp(4px,1.2vw,12px);width:min(100%,980px,max(620px,calc(100vh - 230px)));margin:12px auto}
+  .board{--cols:4;--rows:4;--lc:#ffd257;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:clamp(4px,1.2vw,12px);width:min(100%,980px,max(420px,calc((100vh - 260px) * var(--cols) / var(--rows))));margin:12px auto}
   .card{position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:0;background:none;perspective:800px;container-type:inline-size;-webkit-tap-highlight-color:transparent}
   .card .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .35s}
   .card.up .in,.card.matched .in{transform:rotateY(180deg)}
@@ -318,11 +318,17 @@ const MODES = [
 const TIME_CHOICES = [20, 30, 45, 60, 90];
 const LIVES = 5;   // picture game: lives per turn
 
-const SIZES = [4, 5, 6];            // memory board: 4x4, 5x5 (with the ⭐ card in the middle), 6x6
+// memory boards: columns x rows. The 5×7 has a 😱 surprise card, so 34 cards = 17 pairs.
+const SIZES = [
+  { id: "4x4", cols: 4, rows: 4, pairs: 8,  star: false, label: "4 × 4" },
+  { id: "4x6", cols: 4, rows: 6, pairs: 12, star: false, label: "4 × 6" },
+  { id: "5x7", cols: 5, rows: 7, pairs: 17, star: true,  label: "5 × 7" },
+];
+const sizeOf = id => SIZES.find(s => s.id === id) || SIZES[0];
 const LAST_POINTS = 1;               // points for guessing the last word
-const cfg = Object.assign({ level: 1, mode: "memory", size: 4, teamCount: 2, names: ["", "", ""], mons: ["gobo", "blinky", "plum"], time: 30, sound: true, themes: [] }, store.cfg || {});
+const cfg = Object.assign({ level: 1, mode: "memory", size: "4x4", teamCount: 2, names: ["", "", ""], mons: ["gobo", "blinky", "plum"], time: 30, sound: true, themes: [] }, store.cfg || {});
 if (!Array.isArray(cfg.themes)) cfg.themes = [];   // [] = all themes
-if (!SIZES.includes(cfg.size)) cfg.size = 4;
+if (!SIZES.some(s => s.id === cfg.size)) cfg.size = "4x4";
 cfg.mons = (cfg.mons || []).filter((t, i, a) => MONSTERS[t] && a.indexOf(t) === i);
 for (const t of MONSTER_ORDER) if (cfg.mons.length < 3 && !cfg.mons.includes(t)) cfg.mons.push(t);
 if (!TIME_CHOICES.includes(cfg.time)) cfg.time = 30;
@@ -380,7 +386,7 @@ function renderSetup(){
       : `${cfg.themes.length} theme${cfg.themes.length > 1 ? "s" : ""} chosen: ${np} words. Tap a theme again to remove it.`;
   }
   const poolN = poolFor(cfg.level, cfg.themes).length;
-  const okSizes = SIZES.filter(n => Math.floor(n * n / 2) <= poolN);
+  const okSizes = SIZES.filter(z => z.pairs <= poolN).map(z => z.id);
   if (okSizes.length && !okSizes.includes(cfg.size)) cfg.size = okSizes[okSizes.length - 1];
 
   // 03 game mode
@@ -390,15 +396,15 @@ function renderSetup(){
   // 03 cards (memory only)
   $("sizePanel").classList.toggle("hidden", cfg.mode !== "memory");
   const sz = $("sizeChoices"); sz.innerHTML = "";
-  SIZES.forEach(n => {
+  SIZES.forEach(z => {
     const el = document.createElement("button");
-    el.className = "chip" + (cfg.size === n ? " on" : ""); el.textContent = `${n} × ${n}`;
-    el.disabled = !okSizes.includes(n); el.title = el.disabled ? "This theme doesn't have enough words for this size" : "";
-    el.onclick = () => { cfg.size = n; save(); renderSetup(); };
+    el.className = "chip" + (cfg.size === z.id ? " on" : ""); el.textContent = z.label;
+    el.disabled = !okSizes.includes(z.id); el.title = el.disabled ? "This theme doesn't have enough words for this size" : "";
+    el.onclick = () => { cfg.size = z.id; save(); renderSetup(); };
     sz.appendChild(el);
   });
-  const pairsN = Math.floor(cfg.size * cfg.size / 2);
-  $("sizeHint").textContent = `${cfg.size * cfg.size - (cfg.size === 5 ? 1 : 0)} cards: ${pairsN} pairs` + (cfg.size === 5 ? ", plus a 😱 surprise card hidden among them." : ".");
+  const z = sizeOf(cfg.size), cardsN = z.cols * z.rows - (z.star ? 1 : 0);
+  $("sizeHint").textContent = `${cardsN} cards: ${z.pairs} pairs` + (z.star ? ", plus a 😱 surprise card hidden among them." : ".");
 
   // 04 players: solo or 2-3 teams, a monster for each team
   const tc = $("teamCountChoices"); tc.innerHTML = "";
@@ -450,7 +456,7 @@ function renderSetup(){
 function renderRules(){
   const teams = cfg.teamCount > 1, t = cfg.time, mode = MODES.find(m => m.id === cfg.mode);
   $("rulesTitle").textContent = "How it works · " + mode.name + (teams ? " · teams" : " · solo");
-  const star = cfg.size === 5 ? [["😱", "Careful with the <b>surprise card</b> hidden somewhere: <b>Oh no! End of turn!</b>"]] : [];
+  const star = sizeOf(cfg.size).star ? [["😱", "Careful with the <b>surprise card</b> hidden somewhere: <b>Oh no! End of turn!</b>"]] : [];
   const R = cfg.mode === "memory"
     ? (teams ? [
         ["⏱", `Each team has <b>${t} seconds</b> per turn. The clock keeps running!`],
@@ -554,17 +560,17 @@ function toast(text, ms = 1500){
 
 /* start */
 function startGame(){
-  const n = cfg.size, pairs = Math.floor(n * n / 2), pool = poolFor(cfg.level, cfg.themes);
-  if (pool.length < pairs) { $("soon").textContent = `Level ${cfg.level} has ${pool.length} words so far, and a ${n}×${n} board needs ${pairs}.`; return; }
+  const z = sizeOf(cfg.size), pairs = z.pairs, pool = poolFor(cfg.level, cfg.themes);
+  if (pool.length < pairs) { $("soon").textContent = `Level ${cfg.level} has ${pool.length} words so far, and a ${z.label} board needs ${pairs}.`; return; }
   $("soon").textContent = "";
   const cards = [];
   shuffle(pool).slice(0, pairs).forEach(w => { cards.push({ kind: "pic", key: w.word, w }, { kind: "word", key: w.word, w }); });
   shuffle(cards);
-  if (n === 5) cards.splice(Math.floor(Math.random() * (cards.length + 1)), 0, { kind: "star" });   // the 😱 surprise card, hidden in a random place of the 5×5
+  if (z.star) cards.splice(Math.floor(Math.random() * (cards.length + 1)), 0, { kind: "star" });   // the 😱 surprise card, hidden in a random place
   cards.forEach(c => { c.state = "down"; c.by = -1; });
   const teams = [];
   for (let i = 0; i < cfg.teamCount; i++) teams.push({ name: (cfg.names[i] || "").trim() || MONSTERS[cfg.mons[i]].name, mon: cfg.mons[i], score: 0 });
-  G = { n, cards, teams, turn: 0, open: [], busy: false, pause: false, phase: "play", tries: 0, pairs, found: 0, lastIdx: null, solved: false };
+  G = { cols: z.cols, rows: z.rows, cards, teams, turn: 0, open: [], busy: false, pause: false, phase: "play", tries: 0, pairs, found: 0, lastIdx: null, solved: false };
   clearTimers(); $("turnOver").classList.add("hidden"); buildBoard(); show("game");
   $("lastBox").classList.add("hidden"); $("remixBtn").classList.remove("hidden");
   $("gamePill").textContent = `Vocab Pop! · ${LEVELS.find(l => l.id === cfg.level).name}` + (themeName() ? ` · ${themeName()}` : "");
@@ -576,7 +582,7 @@ function startGame(){
 const isImg = p => /\.(png|jpe?g|webp|gif|svg)$/i.test(p || "");
 function buildBoard(){
   const b = $("board"); b.innerHTML = "";
-  b.style.setProperty("--n", G.n); b.style.setProperty("--lc", LEVELS.find(l => l.id === cfg.level).c);
+  b.style.setProperty("--cols", G.cols); b.style.setProperty("--rows", G.rows); b.style.setProperty("--lc", LEVELS.find(l => l.id === cfg.level).c);
   G.cards.forEach((c, i) => {
     const el = document.createElement("button"); el.type = "button"; el.setAttribute("aria-label", "card " + (i + 1));
     el.innerHTML = '<span class="in"><span class="face back">?</span><span class="face front"></span></span>';

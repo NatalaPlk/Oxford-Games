@@ -157,20 +157,19 @@
   @keyframes picin{from{transform:scale(.6) rotate(-6deg);opacity:0}}
   .sky{position:relative;overflow:hidden;border:3px solid var(--navy);border-radius:24px;box-shadow:6px 6px 0 var(--navy);background:#3fb0ff url(img/sky.webp?v=1) center/cover no-repeat}
   .bal{position:absolute;top:100%;left:var(--x);width:var(--bw);margin-left:calc(var(--bw) / -2);padding:0;border:0;background:none;font:inherit;cursor:pointer;animation:rise var(--d) linear var(--dl) forwards;-webkit-tap-highlight-color:transparent}
-  @keyframes rise{to{top:calc(-1 * var(--bw) * 1.9)}}
-  .bal .b{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:.84;border-radius:50% 50% 47% 47% / 56% 56% 44% 44%;border:3px solid var(--navy);background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.85) 0 7%,transparent 20%),var(--c);animation:sway 2.4s ease-in-out infinite alternate;transform-origin:50% 120%}
-  .bal .b::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-bottom:11px solid var(--navy);transform:rotate(180deg)}
-  .bal::after{content:"";display:block;width:2px;height:calc(var(--bw) * .55);margin:9px auto 0;background:var(--navy);opacity:.55}
+  @keyframes rise{to{top:calc(-2.1 * var(--bw))}}
+  .bal .b{position:relative;display:block;width:100%;animation:sway 2.4s ease-in-out infinite alternate;transform-origin:50% 30%}
+  .bal .b img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(2px 3px 0 rgba(11,9,87,.18))}
+  .bal .w{position:absolute;left:50%;top:var(--ty);transform:translate(-50%,-50%)}
   @keyframes sway{from{transform:rotate(-6deg) translateX(-6px)}to{transform:rotate(6deg) translateX(6px)}}
-  .bal .w{max-width:92%;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.92);border:2px solid var(--navy);font-family:var(--display);font-weight:900;text-transform:uppercase;color:var(--navy);line-height:1.05;font-size:var(--fs);text-align:center}
+  .bal .w{max-width:78%;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.92);border:2px solid var(--navy);font-family:var(--display);font-weight:900;text-transform:uppercase;color:var(--navy);line-height:1.05;font-size:var(--fs);text-align:center}
   .bal:hover .b{filter:brightness(1.08)}
   .sky.freeze .bal,.sky.freeze .bal .b{animation-play-state:paused}
   .bal.pop .b{animation:popb .28s ease-out forwards}
-  .bal.pop::after{opacity:0}
   @keyframes popb{to{transform:scale(1.6);opacity:0}}
   .bal.bad .b{animation:deflate .7s ease-in forwards}
   @keyframes deflate{to{transform:scale(.45) rotate(35deg) translateY(60px);opacity:.25}}
-  .bal.right .b{box-shadow:0 0 0 6px #fff,0 0 0 11px #2e9e5b}
+  .bal.right .b img{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 10px #2e9e5b) drop-shadow(0 0 4px #2e9e5b)}
   .ppfb{position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%) rotate(-3deg);pointer-events:none;background:var(--card);border:3px solid var(--navy);border-radius:18px;box-shadow:5px 5px 0 var(--navy);padding:10px 20px;font-family:var(--display);font-weight:900;font-size:clamp(22px,4vw,38px);text-transform:uppercase;text-align:center;white-space:nowrap}
   .ppfb.ok{background:#2e9e5b;color:#fff} .ppfb.bad{background:var(--brand);color:#fff}
   .ppfb small{display:block;font-family:var(--mono);font-size:.42em;letter-spacing:.12em;opacity:.9}
@@ -360,7 +359,7 @@ const TIME_CHOICES = [20, 30, 45, 60, 90];
 const PP_ROUNDS = 3;                        // with teams: turns each team plays
 const PP_LIVES = 3;                         // solo: a wrong balloon, or all balloons flying away, costs a life
 const PP_SECS = { 1: 8, 2: 7, 3: 6 };       // seconds a balloon takes to float up, by level
-const BAL_COLORS = ["#ff5d73", "#ffd257", "#5ec8ff", "#3ddc84", "#ff9a4d", "#c08bff"];
+const BALLOONS = { blue: .39, green: .31, red: .39 };   // balloon file -> where the word sits (fraction from the top)
 
 // memory boards: columns x rows. The 7×5 has a 😱 surprise card, so 34 cards = 17 pairs.
 const SIZES = [
@@ -950,12 +949,12 @@ function ppNext(){
   pic.innerHTML = isImg(w.pic) ? `<img src="${w.pic}" alt="">` : `<span class="emo">${w.pic}</span>`;
   const sky = $("sky"); sky.innerHTML = ""; sky.classList.remove("freeze");
   const W = sky.clientWidth, bw = Math.round(Math.max(96, Math.min(190, W / 3.4))), secs = PP_SECS[cfg.level] || 8;
-  const lanes = shuffle([1 / 6, 1 / 2, 5 / 6]), colors = shuffle(BAL_COLORS.slice()), delays = shuffle([0, .5, 1.1]);
+  const lanes = shuffle([1 / 6, 1 / 2, 5 / 6]), colors = shuffle(Object.keys(BALLOONS)), delays = shuffle([0, .5, 1.1]);
   opts.forEach((o, i) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "bal";
     const x = Math.max(bw / 2 + 4, Math.min(W - bw / 2 - 4, lanes[i] * W + (Math.random() - .5) * W * .06));
-    b.style.cssText = `--x:${x}px;--bw:${bw}px;--c:${colors[i]};--d:${(secs * (.92 + Math.random() * .16)).toFixed(2)}s;--dl:${delays[i]}s;--fs:${Math.round(Math.min(bw * .2, bw * .78 / (Math.max(...o.w.split(" ").map(x => x.length)) * .7)))}px`;   // the longest word fits on one line
-    b.innerHTML = '<span class="b"><span class="w"></span></span>';
+    b.style.cssText = `--x:${x}px;--bw:${bw}px;--ty:${BALLOONS[colors[i]] * 100}%;--d:${(secs * (.92 + Math.random() * .16)).toFixed(2)}s;--dl:${delays[i]}s;--fs:${Math.round(Math.min(bw * .17, bw * .6 / (Math.max(...o.w.split(" ").map(x => x.length)) * .7)))}px`;   // the longest word fits on one line
+    b.innerHTML = `<span class="b"><img src="img/balloon-${colors[i]}.webp?v=1" alt=""><span class="w"></span></span>`;
     b.querySelector(".w").textContent = o.w;
     b.querySelector(".b").style.animationDelay = (-Math.random() * 2.4).toFixed(2) + "s";
     b.onpointerdown = e => { e.preventDefault(); ppHit(b, o); };
